@@ -4,20 +4,22 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   
-  /* Royal Blue Accent Palette */
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-  --color-primary-800: #1e3a8a;
-  --color-primary-900: #1e3a8a;
-  --color-primary-950: #0f172a;
+  /* Executive Midnight Navy & Royal Blue Palette (Option A) */
+  --color-primary-50: #f0f5ff;
+  --color-primary-100: #e0ebff;
+  --color-primary-200: #c7d9fe;
+  --color-primary-300: #93b4fd;
+  --color-primary-600: #1d4ed8;
+  --color-primary-700: #163ba8;
+  --color-primary-800: #0f2557;
+  --color-primary-900: #0b1b40;
+  --color-primary-950: #07122b;
   
-  /* Bright Orange Highlight Palette */
-  --color-accent-500: #f97316;
-  --color-accent-600: #ea580c;
-  --color-accent-700: #c2410c;
+  /* Warm Saffron Accent Palette */
+  --color-accent-400: #fb923c;
+  --color-accent-500: #ea580c;
+  --color-accent-600: #d9480f;
+  --color-accent-700: #b43909;
 
   /* Custom Animations */
   --animate-pulse-ring: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
@@ -88,11 +90,74 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .animate-scroll {
-  animation: scroll 45s linear infinite;
+  animation: scroll 68s linear infinite;
   display: flex;
   width: max-content;
 }
 
-.animate-scroll:hover {
+.animate-scroll:hover,
+.animate-scroll:focus-within {
   animation-play-state: paused;
+}
+
+/* Hide horizontal scrollbar on mobile snap rails */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Seamless multi-stop edge fade for horizontal swipe/marquee rails */
+.edge-fade-rail {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.18) 2%,
+    rgba(0, 0, 0, 0.62) 5.5%,
+    black 10%,
+    black 90%,
+    rgba(0, 0, 0, 0.62) 94.5%,
+    rgba(0, 0, 0, 0.18) 98%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.18) 2%,
+    rgba(0, 0, 0, 0.62) 5.5%,
+    black 10%,
+    black 90%,
+    rgba(0, 0, 0, 0.62) 94.5%,
+    rgba(0, 0, 0, 0.18) 98%,
+    transparent 100%
+  );
+}
+
+/* Tapered glass blur overlays (no hard vertical seam) */
+.edge-blur-left {
+  -webkit-mask-image: linear-gradient(to right, black 0%, transparent 100%);
+  mask-image: linear-gradient(to right, black 0%, transparent 100%);
+}
+
+.edge-blur-right {
+  -webkit-mask-image: linear-gradient(to left, black 0%, transparent 100%);
+  mask-image: linear-gradient(to left, black 0%, transparent 100%);
+}
+
+@media (min-width: 768px) {
+  .md-no-edge-fade {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-scroll {
+    animation: none;
+  }
 }

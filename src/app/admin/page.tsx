@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useTransition, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
+import { supabase, isAdminEmail } from "@/lib/supabase";
 import { 
   getInquiries, 
   updateInquiryOperations, 
@@ -20,7 +20,9 @@ import {
   createDriverRecord,
   updateDriverStatusRecord,
   deleteDriverRecord,
-  OperationalUpdateData 
+  OperationalUpdateData,
+  type InquiryRecord,
+  type ReviewRecord
 } from "@/app/actions";
 import { 
   Lock, 
@@ -28,24 +30,13 @@ import {
   Trash2, 
   CheckCircle, 
   Phone, 
-  User, 
-  MapPin, 
-  Calendar, 
   Clock, 
-  Package, 
   LogOut,
   RefreshCw, 
-  TrendingUp, 
   Save, 
   ExternalLink, 
   Truck, 
-  ChevronDown, 
-  XCircle, 
-  AlertTriangle,
-  Bell,
   BellRing,
-  Volume2,
-  VolumeX,
   Send,
   X,
   LayoutDashboard,
@@ -55,24 +46,12 @@ import {
   Settings,
   Plus,
   CheckCircle2,
-  Smartphone,
-  Navigation,
   ShieldCheck,
-  Building2,
-  HelpCircle,
   ArrowRight,
-  Sparkles,
-  Sliders,
-  PhoneCall,
   Activity,
-  Layers,
   ChevronRight,
-  Filter,
   IndianRupee,
   Star,
-  MessageSquare,
-  Image as ImageIcon,
-  Edit3,
   Globe,
   Copy
 } from "lucide-react";
@@ -96,13 +75,6 @@ interface VehicleRateConfig {
   baseRate: number;
   perKm: number;
 }
-
-const DEFAULT_DRIVERS: DriverItem[] = [
-  { id: "d1", name: "सोनू यादव", phone: "9838123456", vehicleType: "टाटा एस (छोटा हाथी)", vehicleNumber: "UP 65 BT 4512", status: "available" },
-  { id: "d2", name: "विनोद कुमार", phone: "9450654321", vehicleType: "महिन्द्रा अल्फा (3W)", vehicleNumber: "UP 65 AT 8921", status: "available" },
-  { id: "d3", name: "पप्पू सिंह", phone: "9919786543", vehicleType: "पियाजियो आपे टेम्पो", vehicleNumber: "UP 65 CT 3314", status: "on_duty" },
-  { id: "d4", name: "राजेश मौर्या", phone: "9795129876", vehicleType: "महिन्द्रा बोलेरो पिकअप", vehicleNumber: "UP 65 ET 7720", status: "available" },
-];
 
 const DEFAULT_VEHICLES: VehicleRateConfig[] = [
   { id: "alfa", name: "महिंद्रा अल्फा (500 KG)", baseRate: 600, perKm: 20 },
@@ -133,7 +105,7 @@ const LOCATIONS_FOR_CALC = [
 // Web Audio API Synthesizer (Zero asset dependency)
 const playBookingSound = () => {
   try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     if (ctx.state === "suspended") ctx.resume();
@@ -171,14 +143,14 @@ export default function AdminDashboard() {
   const [token, setToken] = useState("");
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [inquiries, setInquiries] = useState<any[]>([]);
-  const [reviews, setReviews] = useState<any[]>([]);
+  const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
+  const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [error, setError] = useState("");
   const [refreshLoading, setRefreshLoading] = useState(false);
 
   // Sound alert state (Controlled exclusively via Settings tab)
   const [isSoundMuted, setIsSoundMuted] = useState(false);
-  const [newOrderAlert, setNewOrderAlert] = useState<any | null>(null);
+  const [newOrderAlert, setNewOrderAlert] = useState<InquiryRecord | null>(null);
 
   // Orders Filter and Search
   const [orderFilter, setOrderFilter] = useState("all");
@@ -194,7 +166,7 @@ export default function AdminDashboard() {
     cancellation_reason: string;
   }}>({});
 
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [savedSuccessId, setSavedSuccessId] = useState<string | null>(null);
 
@@ -301,14 +273,13 @@ export default function AdminDashboard() {
         }
 
         const userEmail = session.user.email;
-        if (userEmail !== "rohitsingh0641346@gmail.com") {
+        if (!isAdminEmail(userEmail)) {
           router.push("/dashboard");
           return;
         }
 
         const accessToken = session.access_token;
         setToken(accessToken);
-        localStorage.setItem("krishna_admin_session_token", accessToken);
         
         // Fetch inquiries
         const result = await getInquiries(accessToken);
@@ -361,7 +332,28 @@ export default function AdminDashboard() {
     }
 
     verifyAdminSession();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.access_token && isAdminEmail(session.user?.email)) {
+        setToken(session.access_token);
+      } else if (!session) {
+        setToken("");
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, [router]);
+
+  const getFreshToken = async (): Promise<string> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const fresh = session?.access_token || token;
+    if (fresh && fresh !== token) {
+      setToken(fresh);
+    }
+    return fresh;
+  };
 
   // 2. Realtime Listener on public:inquiries
   useEffect(() => {
@@ -373,7 +365,7 @@ export default function AdminDashboard() {
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "inquiries" },
         (payload) => {
-          const newRow = payload.new;
+          const newRow = payload.new as InquiryRecord;
           setInquiries((prev) => [newRow, ...prev.filter((i) => i.id !== newRow.id)]);
           setFormStates((prev) => ({
             ...prev,
@@ -398,7 +390,7 @@ export default function AdminDashboard() {
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "inquiries" },
         (payload) => {
-          const updatedRow = payload.new;
+          const updatedRow = payload.new as InquiryRecord;
           setInquiries((prev) =>
             prev.map((item) => (item.id === updatedRow.id ? updatedRow : item))
           );
@@ -414,7 +406,14 @@ export default function AdminDashboard() {
   // 3. Initialize input form states when inquiries change
   useEffect(() => {
     if (inquiries.length > 0) {
-      const initialStates: any = {};
+      const initialStates: Record<string, {
+        quoted_amount: string;
+        driver_name: string;
+        driver_phone: string;
+        vehicle_number: string;
+        status: string;
+        cancellation_reason: string;
+      }> = {};
       inquiries.forEach((item) => {
         initialStates[item.id] = {
           quoted_amount: item.quoted_amount ? String(item.quoted_amount) : "",
@@ -432,7 +431,6 @@ export default function AdminDashboard() {
   const handleLogout = async () => {
     try {
       await supabase.auth.signOut();
-      localStorage.removeItem("krishna_admin_session_token");
       setToken("");
       setInquiries([]);
       setIsAuthorized(false);
@@ -443,13 +441,18 @@ export default function AdminDashboard() {
   };
 
   const handleRefresh = async () => {
-    if (!token) return;
     setRefreshLoading(true);
-    const result = await getInquiries(token);
+    const freshToken = await getFreshToken();
+    if (!freshToken) {
+      setRefreshLoading(false);
+      router.push("/login");
+      return;
+    }
+    const result = await getInquiries(freshToken);
     if (result.success && result.inquiries) {
       setInquiries(result.inquiries);
     }
-    const revResult = await getAdminReviews(token);
+    const revResult = await getAdminReviews(freshToken);
     if (revResult.success && revResult.reviews) {
       setReviews(revResult.reviews);
     }
@@ -517,7 +520,8 @@ export default function AdminDashboard() {
       cancellation_reason: cancellationReason,
     };
 
-    const result = await updateInquiryOperations(id, updatePayload, token);
+    const freshToken = await getFreshToken();
+    const result = await updateInquiryOperations(id, updatePayload, freshToken);
 
     if (result.success) {
       setInquiries((prev) => 
@@ -526,11 +530,11 @@ export default function AdminDashboard() {
             ? { 
                 ...item, 
                 quoted_amount: quotedAmount,
-                driver_name: updatePayload.driver_name,
-                driver_phone: updatePayload.driver_phone,
-                vehicle_number: updatePayload.vehicle_number,
-                status: updatePayload.status,
-                cancellation_reason: updatePayload.cancellation_reason
+                driver_name: updatePayload.driver_name ?? null,
+                driver_phone: updatePayload.driver_phone ?? null,
+                vehicle_number: updatePayload.vehicle_number ?? null,
+                status: updatePayload.status ?? item.status,
+                cancellation_reason: updatePayload.cancellation_reason ?? null
               } 
             : item
         )
@@ -546,7 +550,8 @@ export default function AdminDashboard() {
   const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this booking lead?")) {
       startTransition(async () => {
-        const result = await deleteInquiry(id, token);
+        const freshToken = await getFreshToken();
+        const result = await deleteInquiry(id, freshToken);
         if (result.success) {
           setInquiries((prev) => prev.filter((item) => item.id !== id));
         } else {
@@ -571,7 +576,8 @@ export default function AdminDashboard() {
       status: "available" as const,
     };
 
-    const res = await createDriverRecord(payload, token);
+    const freshToken = await getFreshToken();
+    const res = await createDriverRecord(payload, freshToken);
     const newEntry: DriverItem = res.success && res.driver ? res.driver : {
       id: `d-${Date.now()}`,
       ...payload,
@@ -597,7 +603,8 @@ export default function AdminDashboard() {
     setDrivers(updated);
     localStorage.setItem("krishna_admin_drivers_list", JSON.stringify(updated));
 
-    await updateDriverStatusRecord(id, nextStatus, token);
+    const freshToken = await getFreshToken();
+    await updateDriverStatusRecord(id, nextStatus, freshToken);
   };
 
   const deleteDriver = async (id: string) => {
@@ -605,7 +612,8 @@ export default function AdminDashboard() {
       const updated = drivers.filter((d) => d.id !== id);
       setDrivers(updated);
       localStorage.setItem("krishna_admin_drivers_list", JSON.stringify(updated));
-      await deleteDriverRecord(id, token);
+      const freshToken = await getFreshToken();
+      await deleteDriverRecord(id, freshToken);
     }
   };
 
@@ -675,11 +683,12 @@ export default function AdminDashboard() {
       helper_rate: customHelperCharge || rateHelperCharge,
     }));
 
-    const res = await updatePricingSettings(payload, token);
+    const freshToken = await getFreshToken();
+    const res = await updatePricingSettings(payload, freshToken);
     if (res.success) {
       setRateSavedMessage(`✓ ${currentVeh.name} की डिफॉल्ट दर सेव हो गई (बेस: ₹${customBaseRate}, ₹${customPerKm}/KM)`);
     } else {
-      setRateSavedMessage(`✓ लोकल सेव हो गया`);
+      setRateSavedMessage(`⚠ लोकल सेव हुआ, डेटाबेस सिंक विफल (${res.error || "error"})`);
     }
     setTimeout(() => setRateSavedMessage(""), 4500);
   };
@@ -697,11 +706,12 @@ export default function AdminDashboard() {
       helper_rate: rateHelperCharge,
     }));
 
-    const res = await updatePricingSettings(payload, token);
+    const freshToken = await getFreshToken();
+    const res = await updatePricingSettings(payload, freshToken);
     if (res.success) {
       alert("वाहनों की नई दरें वेबसाइट और सिस्टम में लाइव सेव हो गई हैं!");
     } else {
-      alert("दरें लोकल सेव हो गईं। (डेटाबेस सूचना: " + (res.error || "ok") + ")");
+      alert("डेटाबेस में दरें सेव करने में त्रुटि आई: " + (res.error || "Unknown error"));
     }
   };
 
@@ -715,7 +725,8 @@ export default function AdminDashboard() {
 
   // Review CMS actions
   const handleToggleReviewStatus = async (reviewId: string, currentStatus: boolean) => {
-    const result = await toggleReviewApproval(reviewId, !currentStatus, token);
+    const freshToken = await getFreshToken();
+    const result = await toggleReviewApproval(reviewId, !currentStatus, freshToken);
     if (result.success) {
       setReviews((prev) => 
         prev.map((r) => r.id === reviewId ? { ...r, is_approved: !currentStatus } : r)
@@ -727,7 +738,8 @@ export default function AdminDashboard() {
 
   const handleDeleteReview = async (reviewId: string) => {
     if (window.confirm("Delete this customer review?")) {
-      const result = await deleteReview(reviewId, token);
+      const freshToken = await getFreshToken();
+      const result = await deleteReview(reviewId, freshToken);
       if (result.success) {
         setReviews((prev) => prev.filter((r) => r.id !== reviewId));
       } else {
@@ -762,7 +774,7 @@ export default function AdminDashboard() {
   };
 
   // WhatsApp helpers
-  const getCustomerWhatsAppUrl = (inquiry: any) => {
+  const getCustomerWhatsAppUrl = (inquiry: InquiryRecord) => {
     const cleanPhone = inquiry.phone_number.replace(/\D/g, "");
     const formattedPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
     const msg = `नमस्ते ${inquiry.full_name} जी!
@@ -778,7 +790,7 @@ export default function AdminDashboard() {
     return `https://wa.me/${formattedPhone}?text=${encodeURIComponent(msg)}`;
   };
 
-  const getDriverWhatsAppUrl = (inquiry: any, driverPhone: string, quotedAmount: string) => {
+  const getDriverWhatsAppUrl = (inquiry: InquiryRecord, driverPhone: string, quotedAmount: string) => {
     const cleanPhone = driverPhone.replace(/\D/g, "");
     const formattedPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
     const trackingUrl = `https://www.krishnatransports.com/track/${inquiry.inquiry_code}`;
@@ -803,7 +815,11 @@ ${inquiry.notes ? `📝 *नोट:* ${inquiry.notes}\n` : ""}
   // Filter inquiries
   const filteredInquiries = useMemo(() => {
     return inquiries.filter((item) => {
-      const matchesFilter = orderFilter === "all" || item.status === orderFilter;
+      const matchesFilter =
+        orderFilter === "all" ||
+        (orderFilter === "assigned"
+          ? item.status === "assigned" || item.status === "in_transit"
+          : item.status === orderFilter);
       const codeString = item.inquiry_code || "";
       const nameString = item.full_name || "";
       const phoneString = item.phone_number || "";
@@ -829,7 +845,7 @@ ${inquiry.notes ? `📝 *नोट:* ${inquiry.notes}\n` : ""}
     const total = inquiries.length;
     const pending = inquiries.filter((i) => i.status === "pending").length;
     const contacted = inquiries.filter((i) => i.status === "contacted").length;
-    const assigned = inquiries.filter((i) => i.status === "assigned").length;
+    const assigned = inquiries.filter((i) => i.status === "assigned" || i.status === "in_transit").length;
     const completed = inquiries.filter((i) => i.status === "completed").length;
     const totalQuoted = inquiries.reduce((sum, item) => sum + (Number(item.quoted_amount) || 0), 0);
     return { total, pending, contacted, assigned, completed, totalQuoted };
@@ -912,16 +928,29 @@ ${inquiry.notes ? `📝 *नोट:* ${inquiry.notes}\n` : ""}
         <div className="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mb-4">
           <Lock className="w-6 h-6" />
         </div>
-        <h1 className="text-xl font-bold text-white tracking-tight">Access Restricted</h1>
+        <h1 className="text-xl font-bold text-white tracking-tight">
+          {error ? "Admin Connection Error" : "Access Restricted"}
+        </h1>
         <p className="text-sm text-slate-400 mt-2 max-w-sm">
-          This portal is reserved exclusively for Rohit Singh (Business Owner).
+          {error || "This portal is reserved exclusively for Rohit Singh (Business Owner)."}
         </p>
-        <Link
-          href="/login"
-          className="mt-6 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors"
-        >
-          Go to Login
-        </Link>
+        <div className="mt-6 flex items-center gap-3">
+          {error && (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg border border-slate-700 transition-colors cursor-pointer"
+            >
+              Retry
+            </button>
+          )}
+          <Link
+            href="/login"
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors"
+          >
+            Go to Login
+          </Link>
+        </div>
       </div>
     );
   }
@@ -1423,7 +1452,7 @@ ${inquiry.notes ? `📝 *नोट:* ${inquiry.notes}\n` : ""}
                                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                     : inquiry.status === "contacted"
                                     ? "bg-blue-50 text-blue-700 border-blue-200"
-                                    : inquiry.status === "assigned"
+                                    : inquiry.status === "assigned" || inquiry.status === "in_transit"
                                     ? "bg-indigo-50 text-indigo-700 border-indigo-200"
                                     : inquiry.status === "cancelled"
                                     ? "bg-rose-50 text-rose-700 border-rose-200"
@@ -1577,7 +1606,7 @@ ${inquiry.notes ? `📝 *नोट:* ${inquiry.notes}\n` : ""}
                     { id: "all", label: "All", count: inquiries.length },
                     { id: "pending", label: "नए ऑर्डर्स (New)", count: stats.pending },
                     { id: "contacted", label: "Contacted", count: stats.contacted },
-                    { id: "assigned", label: "Assigned", count: stats.assigned },
+                    { id: "assigned", label: "Assigned / Transit", count: stats.assigned },
                     { id: "completed", label: "Completed", count: stats.completed },
                     { id: "cancelled", label: "Cancelled", count: inquiries.filter((i) => i.status === "cancelled").length },
                   ].map((tab) => {
@@ -1673,7 +1702,7 @@ ${inquiry.notes ? `📝 *नोट:* ${inquiry.notes}\n` : ""}
                           <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                             state.status === "completed"
                               ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : state.status === "assigned"
+                              : state.status === "assigned" || state.status === "in_transit"
                               ? "bg-blue-50 text-blue-700 border-blue-200"
                               : state.status === "contacted"
                               ? "bg-indigo-50 text-indigo-700 border-indigo-200"
@@ -1874,6 +1903,7 @@ ${inquiry.notes ? `📝 *नोट:* ${inquiry.notes}\n` : ""}
                               <option value="pending">Pending (शुरुआती लीड)</option>
                               <option value="contacted">Contacted (बातचीत जारी)</option>
                               <option value="assigned">Assigned (गाड़ी तय)</option>
+                              <option value="in_transit">In Transit (सामान रास्ते में)</option>
                               <option value="completed">Completed (काम पूरा)</option>
                               <option value="cancelled">Cancelled (रद्द)</option>
                             </select>
@@ -2795,9 +2825,10 @@ ${inquiry.notes ? `📝 *नोट:* ${inquiry.notes}\n` : ""}
                             type="number"
                             value={veh.baseRate}
                             onChange={(e) => {
-                              const updated = [...vehicleRates];
-                              updated[idx].baseRate = Number(e.target.value) || 0;
-                              setVehicleRates(updated);
+                              const nextRate = Number(e.target.value) || 0;
+                              setVehicleRates((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, baseRate: nextRate } : item))
+                              );
                             }}
                             className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-mono font-bold"
                           />
@@ -2811,9 +2842,10 @@ ${inquiry.notes ? `📝 *नोट:* ${inquiry.notes}\n` : ""}
                             type="number"
                             value={veh.perKm}
                             onChange={(e) => {
-                              const updated = [...vehicleRates];
-                              updated[idx].perKm = Number(e.target.value) || 0;
-                              setVehicleRates(updated);
+                              const nextKm = Number(e.target.value) || 0;
+                              setVehicleRates((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, perKm: nextKm } : item))
+                              );
                             }}
                             className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-mono font-bold"
                           />
@@ -2829,7 +2861,7 @@ ${inquiry.notes ? `📝 *नोट:* ${inquiry.notes}\n` : ""}
                     <input
                       type="number"
                       value={rateHelperCharge}
-                      onChange={(e) => setRateHelperCharge(Number(e.target.value) || 350)}
+                      onChange={(e) => setRateHelperCharge(Math.max(0, Number(e.target.value) || 0))}
                       className="w-24 px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-mono font-bold"
                     />
                     <span className="text-xs text-slate-400">₹ per helper</span>

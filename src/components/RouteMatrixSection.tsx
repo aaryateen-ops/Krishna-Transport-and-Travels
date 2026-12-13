@@ -4,16 +4,14 @@ import React, { useState } from "react";
 import { 
   MapPin, 
   Navigation, 
-  Clock, 
-  Truck, 
   Phone, 
   CheckCircle2, 
-  ArrowRight,
   ShieldCheck,
-  Zap,
-  Route
+  Route,
+  ChevronDown
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons";
+import { trackLeadEvent } from "@/lib/analytics";
 
 interface RouteMatrixSectionProps {
   lang: "hi" | "en";
@@ -246,15 +244,15 @@ export default function RouteMatrixSection({ lang }: RouteMatrixSectionProps) {
   )}`;
 
   return (
-    <section id="routes" className="py-20 sm:py-32 bg-white border-b border-slate-100 relative overflow-hidden">
+    <section id="routes" className="py-12 sm:py-16 bg-white border-b border-slate-100 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto mb-16 flex flex-col gap-3">
+        <div className="text-center max-w-3xl mx-auto mb-10 flex flex-col gap-2.5">
           <span className="text-xs font-extrabold text-accent-600 uppercase tracking-widest">
             {lang === "hi" ? "सप्लाई नेटवर्क (Active Logistics Network)" : "Active Logistics Corridors"}
           </span>
-          <h2 className="font-display font-black tracking-tight text-3xl sm:text-4xl lg:text-5xl text-primary-900 leading-tight">
+          <h2 className="font-display font-black tracking-tight text-2xl sm:text-4xl text-primary-900 leading-tight">
             {lang === "hi" ? "पूरे पूर्वांचल (Eastern UP) में गाड़ियां उपलब्ध" : "Connecting Varanasi to Entire Eastern UP"}
           </h2>
           <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
@@ -268,13 +266,13 @@ export default function RouteMatrixSection({ lang }: RouteMatrixSectionProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
           {/* Left Column: Interactive Corridor Intel Card (5 cols) */}
-          <div className="lg:col-span-5 bg-gradient-to-br from-slate-50 via-white to-primary-50/30 rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-lg shadow-slate-900/5 relative overflow-hidden transition-all duration-300">
+          <div className="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-8 shadow-[0_22px_55px_-15px_rgba(15,37,87,0.14)] ring-1 ring-slate-900/[0.04] relative overflow-hidden transition-all duration-300">
             {/* Decorative Top Accent */}
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary-800 to-accent-500"></div>
 
             {/* Header Badge */}
             <div className="flex items-center justify-between mb-4">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-50 border border-primary-100 text-primary-800 text-[10px] font-extrabold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-50/90 text-primary-800 text-[10px] font-extrabold uppercase tracking-wider">
                 <Route className="w-3.5 h-3.5 text-primary-700" />
                 {current.isHq 
                   ? (lang === "hi" ? "मुख्य कार्यालय (Central HQ)" : "Central HQ Hub") 
@@ -282,7 +280,7 @@ export default function RouteMatrixSection({ lang }: RouteMatrixSectionProps) {
               </span>
 
               {current.isHq && (
-                <span className="text-[10px] font-bold text-accent-600 bg-accent-50 border border-accent-200/80 px-2 py-0.5 rounded-full animate-pulse">
+                <span className="text-[10px] font-bold text-accent-700 bg-accent-50/90 px-2.5 py-0.5 rounded-full">
                   {lang === "hi" ? "15 मिनट पिकअप" : "15-min Dispatch"}
                 </span>
               )}
@@ -298,8 +296,8 @@ export default function RouteMatrixSection({ lang }: RouteMatrixSectionProps) {
               </p>
             </div>
 
-            {/* Key Metrics Grid */}
-            <div className="grid grid-cols-3 gap-2.5 mb-5 p-3.5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
+            {/* Key Metrics Strip (Open typographic row, no nested box) */}
+            <div className="grid grid-cols-3 gap-2.5 mb-5 py-3.5 border-y border-slate-200/70">
               <div className="text-center">
                 <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                   {lang === "hi" ? "दूरी" : "Distance"}
@@ -308,7 +306,7 @@ export default function RouteMatrixSection({ lang }: RouteMatrixSectionProps) {
                   {current.isHq ? "लोकल" : `${current.distanceKm} KM`}
                 </span>
               </div>
-              <div className="text-center border-x border-slate-100">
+              <div className="text-center border-x border-slate-200/70">
                 <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                   {lang === "hi" ? "औसत समय" : "Est. Time"}
                 </span>
@@ -327,7 +325,7 @@ export default function RouteMatrixSection({ lang }: RouteMatrixSectionProps) {
             </div>
 
             {/* Recommended Vehicle */}
-            <div className="mb-5 p-3 bg-primary-50/70 border border-primary-100 rounded-xl flex items-center justify-between text-xs">
+            <div className="mb-5 px-3.5 py-2.5 bg-primary-50/70 rounded-xl flex items-center justify-between text-xs">
               <span className="text-slate-600 font-medium">
                 {lang === "hi" ? "अनुशंसित गाड़ी:" : "Recommended:"}
               </span>
@@ -355,6 +353,7 @@ export default function RouteMatrixSection({ lang }: RouteMatrixSectionProps) {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackLeadEvent("whatsapp_click", { source: "route_matrix", route: current.id })}
                 className="w-full py-3 px-3 bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-500/10 flex items-center justify-center gap-1.5 transition-all"
               >
                 <WhatsAppIcon className="w-4 h-4 fill-current shrink-0" />
@@ -363,6 +362,7 @@ export default function RouteMatrixSection({ lang }: RouteMatrixSectionProps) {
 
               <a
                 href="tel:7080360217"
+                onClick={() => trackLeadEvent("call_click", { source: "route_matrix", route: current.id })}
                 className="w-full py-3 px-3 bg-primary-800 hover:bg-primary-900 text-white font-bold text-xs rounded-xl shadow-md shadow-primary-900/10 flex items-center justify-center gap-1.5 transition-all"
               >
                 <Phone className="w-3.5 h-3.5 text-accent-400 shrink-0" />
@@ -395,24 +395,24 @@ export default function RouteMatrixSection({ lang }: RouteMatrixSectionProps) {
                     key={c.id}
                     type="button"
                     onClick={() => setSelectedId(c.id)}
-                    className={`p-4 rounded-2xl text-left transition-all duration-200 relative overflow-hidden group cursor-pointer flex flex-col justify-between min-h-[105px] ${
+                    className={`p-4 rounded-2xl text-left transition-all duration-200 relative overflow-hidden group cursor-pointer flex flex-col justify-between min-h-[100px] ${
                       isSelected
-                        ? "bg-primary-800 text-white shadow-lg shadow-primary-900/20 scale-[1.02] ring-2 ring-accent-500"
-                        : "bg-slate-50/70 hover:bg-white text-slate-800 border border-slate-200/80 hover:border-primary-300 hover:shadow-md"
+                        ? "bg-primary-800 text-white shadow-[0_14px_34px_-10px_rgba(15,37,87,0.35)] scale-[1.02] ring-2 ring-accent-500"
+                        : "bg-slate-100/70 hover:bg-white text-slate-800 ring-1 ring-transparent hover:ring-slate-900/[0.05] hover:shadow-[0_12px_28px_-10px_rgba(15,37,87,0.12)] hover:-translate-y-0.5"
                     }`}
                   >
                     <div className="flex items-start justify-between">
                       <span className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
                         isSelected 
-                          ? "bg-white/10 text-white" 
-                          : "bg-white text-primary-800 border border-slate-200/60 group-hover:bg-primary-50"
+                          ? "bg-white/15 text-white" 
+                          : "bg-white text-primary-800 shadow-2xs group-hover:bg-primary-50"
                       }`}>
                         <Navigation className="w-3.5 h-3.5" />
                       </span>
 
                       {isVaranasi ? (
                         <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
-                          isSelected ? "bg-accent-500 text-white" : "bg-primary-50 text-primary-800 border border-primary-100"
+                          isSelected ? "bg-accent-500 text-white" : "bg-primary-50/90 text-primary-800"
                         }`}>
                           {lang === "hi" ? "सेंट्रल हब" : "HQ HUB"}
                         </span>
@@ -442,8 +442,8 @@ export default function RouteMatrixSection({ lang }: RouteMatrixSectionProps) {
               })}
             </div>
 
-            {/* Quick Helper Note */}
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center gap-3">
+            {/* Quick Helper Note (Borderless editorial note) */}
+            <div className="pt-3.5 border-t border-slate-200/70 flex items-center gap-3">
               <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
               <p className="text-xs text-slate-600 leading-relaxed">
                 {lang === "hi"
@@ -455,6 +455,61 @@ export default function RouteMatrixSection({ lang }: RouteMatrixSectionProps) {
           </div>
 
         </div>
+
+        {/* Collapsible Full Corridors Table (SSR Crawlable + Zero Vertical Bloat) */}
+        <details className="mt-8 border-t border-slate-200/80 overflow-hidden group">
+          <summary className="px-2 py-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/60 transition-colors list-none">
+            <div>
+              <h3 className="font-display font-bold text-sm sm:text-base text-primary-900">
+                {lang === "hi"
+                  ? "सभी 11 नजदीकी जिलों के रूट व अनुमानित किराया चार्ट देखें"
+                  : "View All 11 Nearby Districts Route & Fare Chart"}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {lang === "hi"
+                  ? "मिर्ज़ापुर, जौनपुर, चंदौली/मुगलसराय, भदोही, गाज़ीपुर, मऊ, आज़मगढ़, सोनभद्र, बलिया"
+                  : "Mirzapur, Jaunpur, Chandauli/Mughalsarai, Bhadohi, Ghazipur, Mau, Azamgarh, Sonbhadra, Ballia"}
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-primary-50/90 text-primary-800 text-xs font-bold shrink-0">
+              <span>{lang === "hi" ? "चार्ट खोलें" : "View Chart"}</span>
+              <ChevronDown className="w-4 h-4 transition-transform duration-200 group-open:rotate-180" />
+            </span>
+          </summary>
+
+          <div className="overflow-x-auto border-t border-slate-200/70">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-100/80 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
+                <tr>
+                  <th className="py-3 px-4">{lang === "hi" ? "रूट / जिला" : "Corridor"}</th>
+                  <th className="py-3 px-4">{lang === "hi" ? "मुख्य मार्ग" : "Highway"}</th>
+                  <th className="py-3 px-4">{lang === "hi" ? "दूरी / समय" : "Distance / Time"}</th>
+                  <th className="py-3 px-4">{lang === "hi" ? "अनुमानित किराया" : "Est. Fare"}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/60 bg-white">
+                {CORRIDORS.map((c) => (
+                  <tr
+                    key={c.id}
+                    onClick={() => setSelectedId(c.id)}
+                    className={`cursor-pointer transition-colors ${
+                      selectedId === c.id ? "bg-primary-50/60" : "hover:bg-slate-50"
+                    }`}
+                  >
+                    <td className="py-3 px-4 font-bold text-slate-900">
+                      {c.isHq ? c.name[lang] : `${lang === "hi" ? "वाराणसी" : "Varanasi"} ⇄ ${c.name[lang]}`}
+                    </td>
+                    <td className="py-3 px-4 text-slate-600">{c.highway}</td>
+                    <td className="py-3 px-4 font-mono text-slate-700">
+                      {c.isHq ? "लोकल" : `${c.distanceKm} KM`} • {c.timeHours}
+                    </td>
+                    <td className="py-3 px-4 font-mono font-bold text-emerald-700">{c.estFare}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
 
       </div>
     </section>

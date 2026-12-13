@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, HelpCircle, PhoneCall, ShieldCheck, Truck, Clock, Coins } from "lucide-react";
+import { ChevronDown, HelpCircle, PhoneCall } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons";
 
 interface FAQSectionProps {
@@ -98,61 +98,54 @@ export default function FAQSection({ lang }: FAQSectionProps) {
   };
 
   return (
-    <section id="faq" className="py-20 sm:py-32 bg-white border-t border-slate-200/60 relative overflow-hidden">
+    <section id="faq" className="py-12 sm:py-16 bg-white border-t border-slate-200/60 relative overflow-hidden">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header */}
-        <div className="text-center mb-12 sm:mb-16">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-50 border border-primary-200/60 text-primary-800 text-xs font-bold mb-3 shadow-sm">
+        <div className="text-center mb-8 sm:mb-10">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-50/90 text-primary-800 text-xs font-bold mb-2.5">
             <HelpCircle className="w-3.5 h-3.5 text-primary-700" />
             <span>{lang === "hi" ? "अक्सर पूछे जाने वाले सवाल" : "Frequently Asked Questions"}</span>
           </div>
 
-          <h2 className="font-display font-black tracking-tight text-3xl sm:text-4xl lg:text-5xl text-slate-900 leading-tight">
+          <h2 className="font-display font-black tracking-tight text-2xl sm:text-4xl text-slate-900 leading-tight">
             {lang === "hi" ? "बुकिंग से पहले मन में कोई सवाल?" : "Got Questions Before Booking?"}
           </h2>
 
-          <p className="mt-3 text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
+          <p className="mt-2.5 text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
             {lang === "hi"
               ? "लेबर सहायता, नो-एंट्री नियम, तिरपाल सुरक्षा और किराए के भुगतान से जुड़े आपके सभी सवालों के साफ जवाब।"
               : "Clear, transparent answers about helper support, market no-entry timings, weather protection, and payment terms."}
           </p>
         </div>
 
-        {/* Accordion List */}
-        <div className="flex flex-col gap-3.5">
+        {/* Clean Editorial Accordion List (Zero boxed repetition) */}
+        <div className="divide-y divide-slate-200/80 border-y border-slate-200/80">
           {FAQS_DATA.map((faq) => {
             const isOpen = openId === faq.id;
 
             return (
-              <div
-                key={faq.id}
-                className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
-                  isOpen
-                    ? "bg-slate-50/80 border-primary-300 shadow-sm ring-1 ring-primary-100"
-                    : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/40"
-                }`}
-              >
+              <div key={faq.id} className="transition-colors duration-200">
                 <button
                   type="button"
                   onClick={() => toggleFAQ(faq.id)}
                   aria-expanded={isOpen}
-                  className="w-full py-4.5 px-5 sm:px-6 text-left flex items-center justify-between gap-4 cursor-pointer focus:outline-none"
+                  className="w-full py-4.5 px-2 sm:px-3 text-left flex items-center justify-between gap-4 cursor-pointer focus:outline-none group"
                 >
                   <span className={`font-display font-bold text-sm sm:text-base transition-colors ${
-                    isOpen ? "text-primary-900" : "text-slate-900"
+                    isOpen ? "text-primary-800" : "text-slate-900 group-hover:text-primary-800"
                   }`}>
                     {faq.question[lang]}
                   </span>
-                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 ${
-                    isOpen ? "bg-primary-100 text-primary-800 rotate-180" : "bg-slate-100 text-slate-500"
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
+                    isOpen ? "bg-primary-100 text-primary-800 rotate-180" : "bg-slate-100/80 text-slate-500 group-hover:bg-primary-50 group-hover:text-primary-800"
                   }`}>
                     <ChevronDown className="w-4 h-4" />
                   </div>
                 </button>
 
                 {isOpen && (
-                  <div className="px-5 sm:px-6 pb-5 pt-1 text-slate-700 text-xs sm:text-sm leading-relaxed border-t border-slate-200/60">
+                  <div className="px-2 sm:px-3 pb-5 pt-0.5 text-slate-600 text-xs sm:text-sm leading-relaxed">
                     <p>{faq.answer[lang]}</p>
                   </div>
                 )}
@@ -161,38 +154,33 @@ export default function FAQSection({ lang }: FAQSectionProps) {
           })}
         </div>
 
-        {/* Bottom Direct Owner Reassurance Card */}
-        <div className="mt-12 bg-gradient-to-br from-primary-900 to-primary-800 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-6">
+        {/* Borderless Direct Help Strip */}
+        <div className="mt-8 px-1 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-center sm:text-left">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-accent-400">
-              {lang === "hi" ? "कोई अन्य सवाल या खास जरूरत?" : "Have a specific question?"}
-            </span>
-            <h3 className="font-display font-black text-lg sm:text-xl text-white mt-1">
-              {lang === "hi" ? "रोहित सिंह से सीधे बात करें" : "Talk Directly with Rohit Singh"}
-            </h3>
-            <p className="text-primary-100 text-xs sm:text-sm mt-1 max-w-md">
-              {lang === "hi" 
-                ? "बिना किसी बिचौलिये के अपनी मंजिल और सामान बताएं, 2 मिनट में सही किराया और गाड़ी फाइनल करें।"
-                : "No brokers or automated bots. Discuss your load and destination directly for instant, honest pricing."}
+            <p className="font-display font-bold text-sm sm:text-base text-slate-900">
+              {lang === "hi" ? "कोई अन्य सवाल या खास जरूरत? सीधे रोहित सिंह से बात करें" : "Have a custom load question? Talk directly with Rohit Singh"}
+            </p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {lang === "hi"
+                ? "बिना किसी बिचौलिये के 2 मिनट में सही किराया और गाड़ी तय करें।"
+                : "Zero middlemen — confirm exact vehicle and fare in 2 minutes."}
             </p>
           </div>
-
-          <div className="flex items-center gap-3 w-full sm:w-auto shrink-0">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
             <a
               href="tel:7080360217"
-              className="flex-1 sm:flex-none px-5 py-3.5 bg-accent-500 hover:bg-accent-600 text-white font-bold text-xs rounded-xl shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
+              className="flex-1 sm:flex-none px-4 py-2.5 bg-primary-800 hover:bg-primary-900 text-white font-bold text-xs rounded-xl shadow-md shadow-primary-900/15 flex items-center justify-center gap-1.5 transition-colors"
             >
-              <PhoneCall className="w-4 h-4" />
+              <PhoneCall className="w-3.5 h-3.5 text-accent-400" />
               <span>70803 60217</span>
             </a>
-
             <a
               href="https://wa.me/917071634535?text=%E0%A4%A8%E0%A4%AE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%87%20%E0%A4%B0%E0%A5%8B%E0%A4%B9%E0%A4%BF%E0%A4%A4%20%E0%A4%B8%E0%A4%BF%E0%A4%82%E0%A4%B9%20%E0%A4%9C%E0%A5%80!%20%E0%A4%AE%E0%A5%81%E0%A4%9D%E0%A5%87%20%E0%A4%97%E0%A4%BE%E0%A4%A1%E0%A4%BC%E0%A5%80%20%E0%A4%AC%E0%A5%81%E0%A4%95%E0%A4%BF%E0%A4%82%E0%A4%97%20%E0%A4%95%E0%A5%87%20%E0%A4%AC%E0%A4%BE%E0%A4%B0%E0%A5%87%20%E0%A4%AE%E0%A5%87%E0%A4%82%20%E0%A4%AA%E0%A5%82%E0%A4%9B%E0%A4%A8%E0%A4%BE%20%E0%A4%B9%E0%A5%88%E0%A5%A4"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 sm:flex-none px-5 py-3.5 bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs rounded-xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer"
+              className="flex-1 sm:flex-none px-4 py-2.5 bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-500/15 flex items-center justify-center gap-1.5 transition-colors"
             >
-              <WhatsAppIcon className="w-4 h-4 fill-current" />
+              <WhatsAppIcon className="w-3.5 h-3.5 fill-current" />
               <span>WhatsApp</span>
             </a>
           </div>

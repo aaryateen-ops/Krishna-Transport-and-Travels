@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
+import { getPricingSettings } from "@/app/actions";
 import { 
   MapPin, 
   Navigation, 
@@ -13,6 +14,7 @@ import {
   ChevronDown
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons";
+import { trackLeadEvent } from "@/lib/analytics";
 
 interface FareCalculatorWidgetProps {
   lang: "hi" | "en";
@@ -81,12 +83,38 @@ export default function FareCalculatorWidget({ lang }: FareCalculatorWidgetProps
   const [pickup, setPickup] = useState("salarpur");
   const [drop, setDrop] = useState("lanka");
   const [selectedVehicle, setSelectedVehicle] = useState("tata-ace");
+  const [vehicles, setVehicles] = useState(VEHICLES);
+
+  // Sync live vehicle rates configured via Admin CMS
+  useEffect(() => {
+    let active = true;
+    async function loadPricing() {
+      const res = await getPricingSettings();
+      if (!active || !res.success || !res.pricing || res.pricing.length === 0) return;
+      const byId = new Map(res.pricing.map((row) => [row.id, row]));
+      setVehicles(
+        VEHICLES.map((veh) => {
+          const override = byId.get(veh.id);
+          if (!override) return veh;
+          return {
+            ...veh,
+            baseRate: Number(override.base_fare) || veh.baseRate,
+            perKmRate: Number(override.per_km_rate) || veh.perKmRate,
+          };
+        })
+      );
+    }
+    loadPricing();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Calculate estimated distance and fare range
   const calculation = useMemo(() => {
     const pLoc = LOCATIONS.find(l => l.id === pickup) || LOCATIONS[0];
     const dLoc = LOCATIONS.find(l => l.id === drop) || LOCATIONS[1];
-    const vehicle = VEHICLES.find(v => v.id === selectedVehicle) || VEHICLES[0];
+    const vehicle = vehicles.find(v => v.id === selectedVehicle) || vehicles[0];
 
     let approxKm = Math.abs(pLoc.distanceKm - dLoc.distanceKm);
     if (approxKm === 0) approxKm = 4;
@@ -122,7 +150,7 @@ export default function FareCalculatorWidget({ lang }: FareCalculatorWidgetProps
       vehicleCapacity: vehicle.capacity[lang],
       isIntercity
     };
-  }, [pickup, drop, selectedVehicle, lang]);
+  }, [pickup, drop, selectedVehicle, lang, vehicles]);
 
   const whatsappUrl = useMemo(() => {
     const msg = lang === "hi"
@@ -131,10 +159,10 @@ export default function FareCalculatorWidget({ lang }: FareCalculatorWidgetProps
     return `https://wa.me/917071634535?text=${msg}`;
   }, [calculation, lang]);
 
-  const activeVehicle = VEHICLES.find(v => v.id === selectedVehicle) || VEHICLES[0];
+  const activeVehicle = vehicles.find(v => v.id === selectedVehicle) || vehicles[0];
 
   return (
-    <div id="fare-calculator" className="w-full bg-white rounded-3xl shadow-xl border border-slate-100 relative overflow-hidden transition-all duration-300">
+    <div id="fare-calculator" className="w-full bg-white rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,37,87,0.16)] ring-1 ring-slate-900/[0.05] relative overflow-hidden transition-all duration-300 hover:-translate-y-0.5">
       
       {/* Decorative Brand Top Border Line */}
       <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary-800 via-primary-600 to-accent-500"></div>
@@ -149,7 +177,7 @@ export default function FareCalculatorWidget({ lang }: FareCalculatorWidgetProps
             {lang === "hi" ? "किराया कैलकुलेटर" : "Instant Rate Calculator"}
           </h3>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-bold">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50/90 text-emerald-700 text-xs font-bold">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
           {lang === "hi" ? "लाइव दरें" : "Live Rates"}
         </span>
@@ -170,7 +198,7 @@ export default function FareCalculatorWidget({ lang }: FareCalculatorWidgetProps
               <select
                 value={pickup}
                 onChange={(e) => setPickup(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100/60 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-800 transition-all appearance-none cursor-pointer"
+                className="w-full px-3.5 py-2.5 bg-slate-50/90 hover:bg-slate-100/80 border border-slate-200/80 rounded-xl text-base sm:text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-700/15 focus:border-primary-600 transition-all appearance-none cursor-pointer"
               >
                 {LOCATIONS.map((loc) => (
                   <option key={loc.id} value={loc.id}>
@@ -192,7 +220,7 @@ export default function FareCalculatorWidget({ lang }: FareCalculatorWidgetProps
               <select
                 value={drop}
                 onChange={(e) => setDrop(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100/60 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-800 transition-all appearance-none cursor-pointer"
+                className="w-full px-3.5 py-2.5 bg-slate-50/90 hover:bg-slate-100/80 border border-slate-200/80 rounded-xl text-base sm:text-sm font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-700/15 focus:border-primary-600 transition-all appearance-none cursor-pointer"
               >
                 {LOCATIONS.map((loc) => (
                   <option key={loc.id} value={loc.id}>
@@ -205,31 +233,31 @@ export default function FareCalculatorWidget({ lang }: FareCalculatorWidgetProps
           </div>
         </div>
 
-        {/* Quick Route Shortcuts */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs text-slate-500 scrollbar-none">
+        {/* Quick Route Shortcuts (Bilingual) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs text-slate-500 no-scrollbar">
           <span className="font-bold text-[11px] text-slate-400 shrink-0">
-            {lang === "hi" ? "रूट:" : "Routes:"}
+            {lang === "hi" ? "रूट:" : "Popular:"}
           </span>
           <button
             type="button"
             onClick={() => { setPickup("salarpur"); setDrop("lanka"); }}
-            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-primary-50 hover:text-primary-800 text-slate-700 font-semibold text-[11px] shrink-0 transition-colors"
+            className="px-2.5 py-1 rounded-full bg-slate-100/90 hover:bg-primary-50 hover:text-primary-800 text-slate-700 font-semibold text-[11px] shrink-0 transition-colors cursor-pointer"
           >
-            सलारपुर ⇄ लंका
+            {lang === "hi" ? "सलारपुर ⇄ लंका" : "Salarpur ⇄ Lanka"}
           </button>
           <button
             type="button"
             onClick={() => { setPickup("cantt"); setDrop("sigra"); }}
-            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-primary-50 hover:text-primary-800 text-slate-700 font-semibold text-[11px] shrink-0 transition-colors"
+            className="px-2.5 py-1 rounded-full bg-slate-100/90 hover:bg-primary-50 hover:text-primary-800 text-slate-700 font-semibold text-[11px] shrink-0 transition-colors cursor-pointer"
           >
-            कैंट ⇄ सिगरा
+            {lang === "hi" ? "कैंट ⇄ सिगरा" : "Cantt ⇄ Sigra"}
           </button>
           <button
             type="button"
             onClick={() => { setPickup("salarpur"); setDrop("azamgarh"); }}
-            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-primary-50 hover:text-primary-800 text-slate-700 font-semibold text-[11px] shrink-0 transition-colors"
+            className="px-2.5 py-1 rounded-full bg-slate-100/90 hover:bg-primary-50 hover:text-primary-800 text-slate-700 font-semibold text-[11px] shrink-0 transition-colors cursor-pointer"
           >
-            वाराणसी ⇄ आज़मगढ़
+            {lang === "hi" ? "वाराणसी ⇄ आज़मगढ़" : "Varanasi ⇄ Azamgarh"}
           </button>
         </div>
 
@@ -240,34 +268,34 @@ export default function FareCalculatorWidget({ lang }: FareCalculatorWidgetProps
               <Truck className="w-3.5 h-3.5 text-primary-800" />
               <span>{lang === "hi" ? "गाड़ी चुनें:" : "Select Vehicle:"}</span>
             </span>
-            <span className="text-[11px] font-bold text-primary-800 bg-primary-50 px-2 py-0.5 rounded-md border border-primary-100">
+            <span className="text-[11px] font-bold text-primary-800 bg-primary-50/90 px-2.5 py-0.5 rounded-full">
               {activeVehicle.tag[lang]}
             </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {VEHICLES.map((v) => {
+            {vehicles.map((v) => {
               const isSelected = selectedVehicle === v.id;
               return (
                 <button
                   key={v.id}
                   type="button"
                   onClick={() => setSelectedVehicle(v.id)}
-                  className={`p-2.5 rounded-2xl border text-left flex flex-col justify-between transition-all relative cursor-pointer ${
+                  className={`p-2.5 rounded-2xl text-left flex flex-col justify-between transition-all relative cursor-pointer ${
                     isSelected
-                      ? "bg-primary-50/70 border-primary-800 ring-2 ring-primary-800/10 shadow-sm"
-                      : "bg-white hover:bg-slate-50/80 border-slate-200"
+                      ? "bg-primary-50/75 ring-2 ring-primary-800 shadow-[0_8px_22px_-8px_rgba(15,37,87,0.18)]"
+                      : "bg-slate-50/85 hover:bg-white ring-1 ring-slate-900/[0.04] hover:shadow-sm"
                   }`}
                 >
                   {/* Selected check badge */}
                   {isSelected && (
-                    <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-primary-800 text-white rounded-full flex items-center justify-center">
+                    <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-primary-800 text-white rounded-full flex items-center justify-center shadow-2xs z-10">
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
                     </span>
                   )}
 
                   {/* Thumbnail Image */}
-                  <div className="relative w-full h-12 mb-1.5 rounded-lg overflow-hidden bg-white flex items-center justify-center border border-slate-100">
+                  <div className="relative w-full h-11 mb-1.5 rounded-xl overflow-hidden bg-white/95 flex items-center justify-center">
                     <Image
                       src={v.image}
                       alt={v.name[lang]}
@@ -291,8 +319,8 @@ export default function FareCalculatorWidget({ lang }: FareCalculatorWidgetProps
           </div>
         </div>
 
-        {/* Calculated Fare Summary Card */}
-        <div className="bg-gradient-to-br from-primary-50/50 via-slate-50/50 to-amber-50/30 rounded-2xl p-4 border border-primary-100/70">
+        {/* Calculated Fare Summary Strip */}
+        <div className="bg-gradient-to-br from-primary-50/75 via-slate-50/80 to-accent-50/40 rounded-2xl p-4">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
@@ -309,7 +337,7 @@ export default function FareCalculatorWidget({ lang }: FareCalculatorWidgetProps
             </div>
 
             <div className="flex flex-col items-end gap-1">
-              <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-700 shadow-2xs">
+              <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-slate-700 shadow-2xs">
                 <MapPin className="w-3 h-3 text-primary-800" />
                 ~{calculation.km} KM
               </span>
@@ -334,6 +362,13 @@ export default function FareCalculatorWidget({ lang }: FareCalculatorWidgetProps
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() =>
+              trackLeadEvent("whatsapp_click", {
+                source: "fare_calculator",
+                route: `${pickup}_to_${drop}`,
+                vehicle: selectedVehicle,
+              })
+            }
             className="w-full py-3.5 px-4 bg-[#25D366] hover:bg-[#20ba5a] active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-md shadow-emerald-500/15 flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
             <WhatsAppIcon className="w-4 h-4 fill-current shrink-0" />
@@ -342,6 +377,13 @@ export default function FareCalculatorWidget({ lang }: FareCalculatorWidgetProps
 
           <a
             href="tel:7080360217"
+            onClick={() =>
+              trackLeadEvent("call_click", {
+                source: "fare_calculator",
+                route: `${pickup}_to_${drop}`,
+                vehicle: selectedVehicle,
+              })
+            }
             className="w-full py-3.5 px-4 bg-primary-800 hover:bg-primary-900 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-md shadow-primary-900/15 flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
             <Phone className="w-4 h-4 text-accent-400 shrink-0" />

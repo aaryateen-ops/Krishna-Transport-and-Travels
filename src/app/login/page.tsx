@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { supabase } from "@/lib/supabase";
+import { supabase, isAdminEmail } from "@/lib/supabase";
 import { 
   Lock, 
   Mail, 
@@ -108,7 +108,7 @@ export default function LoginPage() {
         const { data: { session } } = await supabase.auth.getSession();
         if (session && session.user) {
           const userEmail = session.user.email;
-          if (userEmail === "rohitsingh0641346@gmail.com") {
+          if (isAdminEmail(userEmail)) {
             router.push("/admin");
           } else {
             router.push("/dashboard");
@@ -149,14 +149,8 @@ export default function LoginPage() {
       if (data?.user) {
         setSuccessMsg(t.successLogin);
         const userEmail = data.user.email;
-        
-        // Save admin password to legacy storage if admin logs in, to keep admin actions working
-        if (userEmail === "rohitsingh0641346@gmail.com") {
-          // Store the JWT token as the authorization credential
-          const { data: { session } } = await supabase.auth.getSession();
-          if (session?.access_token) {
-            localStorage.setItem("krishna_admin_password", session.access_token);
-          }
+
+        if (isAdminEmail(userEmail)) {
           setTimeout(() => {
             router.push("/admin");
           }, 1000);
@@ -166,7 +160,7 @@ export default function LoginPage() {
           }, 1000);
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Sign in error:", err);
       setErrorMsg(t.unexpectedErrorSignin);
       setLoading(false);
@@ -219,7 +213,7 @@ export default function LoginPage() {
           setActiveTab("signin");
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Sign up error:", err);
       setErrorMsg(t.unexpectedErrorSignup);
       setLoading(false);
@@ -358,7 +352,7 @@ export default function LoginPage() {
                       placeholder={t.fullNamePlaceholder}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50/50 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-primary-600 focus:ring-1 focus:ring-primary-600 outline-none rounded-xl text-sm font-semibold transition-all"
+                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50/50 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-primary-600 focus:ring-1 focus:ring-primary-600 outline-none rounded-xl text-base sm:text-sm font-semibold transition-all"
                     />
                   </div>
                 </div>
@@ -379,7 +373,7 @@ export default function LoginPage() {
                       placeholder={t.phonePlaceholder}
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50/50 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-primary-600 focus:ring-1 focus:ring-primary-600 outline-none rounded-xl text-sm font-semibold transition-all"
+                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50/50 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-primary-600 focus:ring-1 focus:ring-primary-600 outline-none rounded-xl text-base sm:text-sm font-semibold transition-all"
                     />
                   </div>
                 </div>
@@ -402,7 +396,7 @@ export default function LoginPage() {
                   placeholder={t.emailPlaceholder}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50/50 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-primary-600 focus:ring-1 focus:ring-primary-600 outline-none rounded-xl text-sm font-semibold transition-all"
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50/50 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-primary-600 focus:ring-1 focus:ring-primary-600 outline-none rounded-xl text-base sm:text-sm font-semibold transition-all"
                 />
               </div>
             </div>
@@ -425,7 +419,7 @@ export default function LoginPage() {
                   placeholder={t.passwordPlaceholder}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50/50 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-primary-600 focus:ring-1 focus:ring-primary-600 outline-none rounded-xl text-sm font-semibold transition-all"
+                  className="w-full pl-10 pr-10 py-2.5 bg-slate-50/50 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-primary-600 focus:ring-1 focus:ring-primary-600 outline-none rounded-xl text-base sm:text-sm font-semibold transition-all"
                 />
                 <button
                   type="button"

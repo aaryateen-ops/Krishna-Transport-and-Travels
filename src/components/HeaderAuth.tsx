@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { User, Loader2 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { supabase, isAdminEmail } from "@/lib/supabase";
 
 interface HeaderAuthProps {
   lang?: "hi" | "en";
@@ -18,7 +18,7 @@ export default function HeaderAuth({ lang = "hi" }: HeaderAuthProps) {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (session && session.user) {
-          if (session.user.email === "rohitsingh0641346@gmail.com") {
+          if (isAdminEmail(session.user.email)) {
             setDashboardUrl("/admin");
           } else {
             setDashboardUrl("/dashboard");
@@ -38,7 +38,7 @@ export default function HeaderAuth({ lang = "hi" }: HeaderAuthProps) {
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session && session.user) {
-        if (session.user.email === "rohitsingh0641346@gmail.com") {
+        if (isAdminEmail(session.user.email)) {
           setDashboardUrl("/admin");
         } else {
           setDashboardUrl("/dashboard");

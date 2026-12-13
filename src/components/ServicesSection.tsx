@@ -7,18 +7,14 @@ import {
   Package, 
   Home as HomeIcon, 
   Sofa, 
-  Send, 
-  MapPin, 
   Navigation, 
   ShoppingBag, 
-  Calendar,
   CheckCircle2, 
   ArrowRight,
-  Mic,
-  PhoneCall,
-  Sparkles
+  Mic
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons";
+import { trackLeadEvent } from "@/lib/analytics";
 
 interface ServicesSectionProps {
   lang: "hi" | "en";
@@ -27,6 +23,7 @@ interface ServicesSectionProps {
 const SERVICES_DATA = [
   {
     id: "shifting",
+    serviceKey: "Household Shifting",
     category: "shifting",
     icon: HomeIcon,
     name: { hi: "घर का सामान शिफ्टिंग (House Shifting)", en: "Household Shifting" },
@@ -45,6 +42,7 @@ const SERVICES_DATA = [
   },
   {
     id: "pickup",
+    serviceKey: "Pickup Service",
     category: "local",
     icon: Truck,
     name: { hi: "लोकल पिकअप व टेम्पो भाड़ा", en: "Local Pickup Service" },
@@ -63,6 +61,7 @@ const SERVICES_DATA = [
   },
   {
     id: "commercial",
+    serviceKey: "Goods Transport",
     category: "commercial",
     icon: Package,
     name: { hi: "व्यापारिक व दुकान माल ट्रांसपोर्ट", en: "Commercial Goods Transport" },
@@ -81,6 +80,7 @@ const SERVICES_DATA = [
   },
   {
     id: "furniture",
+    serviceKey: "Furniture Shifting",
     category: "shifting",
     icon: Sofa,
     name: { hi: "फर्नीचर व ऑफिस शिफ्टिंग", en: "Furniture & Office Moving" },
@@ -99,6 +99,7 @@ const SERVICES_DATA = [
   },
   {
     id: "intercity",
+    serviceKey: "Intercity Transport",
     category: "commercial",
     icon: Navigation,
     name: { hi: "पूर्वांचल अंतर-जिला ट्रांसपोर्ट", en: "Intercity Highway Logistics" },
@@ -117,6 +118,7 @@ const SERVICES_DATA = [
   },
   {
     id: "mandi",
+    serviceKey: "Sabji Mandi Logistics",
     category: "commercial",
     icon: ShoppingBag,
     name: { hi: "सब्जी मंडी व कृषि माल सप्लाई", en: "Mandi & Agro Logistics" },
@@ -149,15 +151,15 @@ export default function ServicesSection({ lang }: ServicesSectionProps) {
   )}`;
 
   return (
-    <section id="services" className="py-20 sm:py-32 bg-white border-b border-slate-100 relative">
+    <section id="services" className="py-12 sm:py-16 bg-slate-50/60 border-b border-slate-200/60 relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12 flex flex-col gap-3">
+        <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10 flex flex-col gap-2.5">
           <span className="text-xs font-extrabold text-accent-600 uppercase tracking-widest">
             {lang === "hi" ? "हमारी सेवाएं (Our Services)" : "Tailored Logistics Services"}
           </span>
-          <h2 className="font-display font-black tracking-tight text-3xl sm:text-4xl lg:text-5xl text-primary-900 leading-tight">
+          <h2 className="font-display font-black tracking-tight text-2xl sm:text-4xl text-primary-900 leading-tight">
             {lang === "hi" ? "आपकी जरूरत के हिसाब से सही ट्रांसपोर्ट" : "Professional Freight & Shifting Solutions"}
           </h2>
           <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
@@ -227,7 +229,7 @@ export default function ServicesSection({ lang }: ServicesSectionProps) {
             return (
               <div 
                 key={service.id}
-                className="bg-white rounded-3xl border border-slate-200/80 p-7 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_16px_40px_rgba(30,58,138,0.08)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden"
+                className="bg-white rounded-3xl p-6 shadow-[0_12px_36px_-12px_rgba(15,37,87,0.09)] ring-1 ring-slate-900/[0.04] hover:shadow-[0_22px_48px_-12px_rgba(15,37,87,0.16)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group relative overflow-hidden"
               >
                 {/* Top Subtle Line */}
                 <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary-800/0 via-primary-800/30 to-primary-800/0 opacity-0 group-hover:opacity-100 transition-opacity"></div>
@@ -235,8 +237,8 @@ export default function ServicesSection({ lang }: ServicesSectionProps) {
                 <div>
                   {/* Top Bar: Icon + Starting Fare Badge */}
                   <div className="flex items-start justify-between mb-5">
-                    <div className="w-12 h-12 rounded-2xl bg-primary-50 text-primary-800 border border-primary-100 flex items-center justify-center group-hover:bg-primary-800 group-hover:text-white transition-all duration-300">
-                      <IconComp className="w-6 h-6" />
+                    <div className="w-11 h-11 rounded-2xl bg-primary-50 text-primary-800 flex items-center justify-center group-hover:bg-primary-800 group-hover:text-white transition-all duration-300">
+                      <IconComp className="w-5.5 h-5.5" />
                     </div>
 
                     <div className="text-right">
@@ -252,7 +254,7 @@ export default function ServicesSection({ lang }: ServicesSectionProps) {
                   {/* Title & Tag */}
                   <div className="mb-3">
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-accent-50 text-accent-700 border border-accent-200/70">
+                      <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-accent-50 text-accent-600">
                         {sTag}
                       </span>
                       <span className="text-[10px] font-medium text-slate-500">
@@ -289,6 +291,12 @@ export default function ServicesSection({ lang }: ServicesSectionProps) {
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() =>
+                      trackLeadEvent("whatsapp_click", {
+                        source: "services_card",
+                        service: service.serviceKey,
+                      })
+                    }
                     className="py-2.5 px-3 bg-slate-50 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 text-slate-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all"
                   >
                     <WhatsAppIcon className="w-3.5 h-3.5 fill-current" />
@@ -296,7 +304,7 @@ export default function ServicesSection({ lang }: ServicesSectionProps) {
                   </a>
 
                   <Link
-                    href={`/#inquiry?service=${encodeURIComponent(service.name.en)}`}
+                    href={`/?service=${encodeURIComponent(service.serviceKey)}#inquiry`}
                     className="py-2.5 px-3 bg-primary-800 hover:bg-primary-900 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all shadow-sm"
                   >
                     <span>{lang === "hi" ? "फॉर्म भरें" : "Inquire"}</span>
@@ -309,47 +317,29 @@ export default function ServicesSection({ lang }: ServicesSectionProps) {
           })}
         </div>
 
-        {/* Local Varanasi Custom Feature: "बोलकर बुक करें" (Voice Booking Banner) */}
-        <div className="mt-12 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left w-full">
-            <div className="w-13 h-13 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
-              <Mic className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider mb-1.5">
-                <Sparkles className="w-3 h-3 text-emerald-600" />
-                <span>{lang === "hi" ? "बनारस स्पेशल • त्वरित बुकिंग" : "Fast Voice Booking"}</span>
-              </div>
-              <h3 className="font-display font-black text-xl sm:text-2xl text-slate-900 tracking-tight">
-                {lang === "hi" ? "फॉर्म भरने का समय नहीं है? बोलकर बताएं!" : "Short on time? Book via Voice Note!"}
-              </h3>
-              <p className="text-slate-600 text-xs sm:text-sm mt-1 max-w-xl leading-relaxed">
-                {lang === "hi"
-                  ? "सीधे व्हाट्सएप पर रोहित भैया को 10 सेकंड का वॉइस नोट भेजें: कहाँ से कहाँ सामान भेजना है। 5 मिनट में कॉल पर बुकिंग कन्फर्म!"
-                  : "Send a quick 10-second voice note on WhatsApp detailing pickup & drop. Get a call confirmation in 5 minutes."}
-              </p>
-            </div>
+        {/* Borderless Voice Note Strip */}
+        <div className="mt-8 pt-5 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-3 text-center sm:text-left">
+            <Mic className="w-4 h-4 text-emerald-600 shrink-0 hidden sm:block" />
+            <p className="text-xs sm:text-sm text-slate-600 font-medium">
+              <strong className="text-slate-900">
+                {lang === "hi" ? "फॉर्म भरने का समय नहीं? " : "Short on time? "}
+              </strong>
+              {lang === "hi"
+                ? "व्हाट्सएप पर 10 सेकंड का वॉइस नोट भेजकर सीधे बुकिंग पक्की करें।"
+                : "Send a 10-second WhatsApp voice note with pickup & drop for instant confirmation."}
+            </p>
           </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0 w-full lg:w-auto">
-            <a
-              href={voiceBookingWhatsApp}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto px-6 py-3.5 bg-[#25D366] hover:bg-[#20ba5a] text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              <Mic className="w-4 h-4" />
-              <span>{lang === "hi" ? "व्हाट्सएप पर बोलकर बताएं" : "Send Voice Note"}</span>
-            </a>
-
-            <a
-              href="tel:7080360217"
-              className="w-full sm:w-auto px-6 py-3.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 transition-all"
-            >
-              <PhoneCall className="w-4 h-4 text-primary-800" />
-              <span>{lang === "hi" ? "सीधे कॉल करें" : "Call Directly"}</span>
-            </a>
-          </div>
+          <a
+            href={voiceBookingWhatsApp}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackLeadEvent("whatsapp_click", { source: "services_voice_note" })}
+            className="w-full sm:w-auto px-4 py-2.5 bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-colors shrink-0"
+          >
+            <Mic className="w-3.5 h-3.5" />
+            <span>{lang === "hi" ? "बोलकर बुक करें" : "Book via Voice Note"}</span>
+          </a>
         </div>
 
       </div>

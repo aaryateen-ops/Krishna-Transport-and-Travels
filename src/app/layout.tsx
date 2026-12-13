@@ -17,9 +17,6 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.krishnatransports.com"),
-  alternates: {
-    canonical: "https://www.krishnatransports.com",
-  },
   title: {
     default: "कृष्णा ट्रांसपोर्ट वाराणसी | टेम्पो बुकिंग, छोटा हाथी & घर शिफ्टिंग",
     template: "%s | कृष्णा ट्रांसपोर्ट वाराणसी",
@@ -121,7 +118,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1e3a8a",
+  themeColor: "#0f2557",
   width: "device-width",
   initialScale: 1,
 };
@@ -176,13 +173,18 @@ const jsonLdSchema = {
       ],
       "areaServed": [
         { "@type": "City", "name": "Varanasi" },
-        { "@type": "City", "name": "Azamgarh" },
+        { "@type": "City", "name": "Mughalsarai (Pt. Deen Dayal Upadhyaya Nagar)" },
         { "@type": "City", "name": "Chandauli" },
         { "@type": "City", "name": "Mirzapur" },
+        { "@type": "City", "name": "Chunar" },
         { "@type": "City", "name": "Bhadohi" },
         { "@type": "City", "name": "Jaunpur" },
         { "@type": "City", "name": "Ghazipur" },
-        { "@type": "City", "name": "Mau" }
+        { "@type": "City", "name": "Mau" },
+        { "@type": "City", "name": "Azamgarh" },
+        { "@type": "City", "name": "Sonbhadra" },
+        { "@type": "City", "name": "Ballia" },
+        { "@type": "AdministrativeArea", "name": "Purvanchal, Eastern Uttar Pradesh" }
       ],
       "founder": {
         "@type": "Person",
@@ -356,7 +358,6 @@ export default function RootLayout({
   return (
     <html lang="hi" className={`${outfit.variable} ${inter.variable}`} suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
-        <meta name="google-site-verification" content="CNh9DXgwKoAPaGvGGtz23gAXeDXsT1E_8ZtsFHxNAGE" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSchema) }}
@@ -385,14 +386,9 @@ export default function RootLayout({
             __html: `
               if ('serviceWorker' in navigator) {
                 window.addEventListener('load', function() {
-                  navigator.serviceWorker.register('/sw.js').then(
-                    function(registration) {
-                      console.log('PWA ServiceWorker registered with scope: ', registration.scope);
-                    },
-                    function(err) {
-                      console.log('PWA ServiceWorker failed: ', err);
-                    }
-                  );
+                  navigator.serviceWorker.register('/sw.js').catch(function() {
+                    // Service worker registration skipped or unsupported
+                  });
                 });
               }
             `

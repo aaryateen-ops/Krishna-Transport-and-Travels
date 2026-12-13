@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { 
   MapPin, 
   Truck, 
@@ -16,7 +15,6 @@ import {
   Store,
   Factory
 } from "lucide-react";
-import { WhatsAppIcon } from "@/components/icons";
 
 interface LocalityHubSectionProps {
   lang: "hi" | "en";
@@ -29,7 +27,7 @@ interface LocalityItem {
   bestService: { hi: string; en: string };
   typicalVehicles: string;
   dispatchTime: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   searchKeywords: string;
   highlights: { hi: string; en: string }[];
 }
@@ -149,7 +147,7 @@ const LOCALITIES: LocalityItem[] = [
   }
 ];
 
-function PlaneIcon(props: any) {
+function PlaneIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" {...props}>
       <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
@@ -173,21 +171,21 @@ export default function LocalityHubSection({ lang }: LocalityHubSectionProps) {
   });
 
   return (
-    <section id="localities" className="py-20 sm:py-32 bg-slate-50/70 border-t border-slate-200/60 relative overflow-hidden">
+    <section id="localities" className="py-12 sm:py-16 bg-slate-50/70 border-t border-slate-200/60 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-100/70 border border-primary-200 text-primary-900 text-xs font-bold mb-3 shadow-sm">
+        <div className="text-center max-w-3xl mx-auto mb-8">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-100/70 border border-primary-200 text-primary-900 text-xs font-bold mb-2.5 shadow-xs">
             <MapPin className="w-3.5 h-3.5 text-accent-600" />
             <span>{lang === "hi" ? "बनारस के सभी प्रमुख इलाके" : "Varanasi Locality & Hub Coverage"}</span>
           </div>
 
-          <h2 className="font-display font-black tracking-tight text-3xl sm:text-4xl lg:text-5xl text-slate-900 leading-tight">
+          <h2 className="font-display font-black tracking-tight text-2xl sm:text-4xl text-slate-900 leading-tight">
             {lang === "hi" ? "आपके मोहल्ले में 15 मिनट में गाड़ी हाजिर" : "15-Min Doorstep Dispatch in Every Varanasi Hub"}
           </h2>
 
-          <p className="mt-3 text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
+          <p className="mt-2.5 text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
             {lang === "hi"
               ? "लंका, सिगरा, गोदौलिया की संकरी गलियों से लेकर पहड़िया मंडी व रामनगर इंडस्ट्रियल एरिया तक — हमारा लोकल नेटवर्क हर चौराहे पर मौजूद है।"
               : "From the narrow alleys of Godowlia and Lanka to Paharia Mandi and Ramnagar Industrial Zone — prompt dispatch across all major Varanasi hubs."}
@@ -203,43 +201,47 @@ export default function LocalityHubSection({ lang }: LocalityHubSectionProps) {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={lang === "hi" ? "अपना इलाका खोजें (उदा. लंका, सिगरा, पहड़िया)..." : "Search locality (e.g., Lanka, Sigra, Paharia)..."}
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-700 shadow-sm"
+              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-base sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-700 shadow-sm"
             />
           </div>
         </div>
 
-        {/* Localities Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+        {/* Localities Grid (Horizontal swipe with seamless edge fade on mobile, 4-col grid on desktop) */}
+        <div className="relative -mx-4 md:mx-0">
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-10 backdrop-blur-[2px] bg-gradient-to-r from-slate-50/90 to-transparent edge-blur-left z-10 md:hidden" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-10 backdrop-blur-[2px] bg-gradient-to-l from-slate-50/90 to-transparent edge-blur-right z-10 md:hidden" />
+          <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory px-6 md:px-0 pb-2 md:pb-0 no-scrollbar edge-fade-rail md-no-edge-fade">
           {filteredLocalities.map((loc) => {
             const IconComponent = loc.icon;
 
             return (
               <div
                 key={loc.id}
-                className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-[0_8px_30px_rgb(0,0,0,0.03)] hover:shadow-[0_16px_40px_rgba(30,58,138,0.07)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group"
+                className="min-w-[82%] sm:min-w-[55%] md:min-w-0 snap-start bg-white/95 md:bg-transparent hover:bg-white rounded-2xl p-4 sm:p-5 shadow-[0_12px_32px_-12px_rgba(15,37,87,0.10)] md:shadow-none md:hover:shadow-[0_18px_42px_-14px_rgba(15,37,87,0.12)] ring-1 ring-slate-900/[0.04] md:ring-0 md:hover:ring-1 md:hover:ring-slate-900/[0.04] md:border-t md:border-slate-200/80 md:hover:border-transparent hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group shrink-0 md:shrink"
               >
                 <div>
                   {/* Top Bar: Icon + Dispatch Time Badge */}
-                  <div className="flex items-center justify-between gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-2xl bg-primary-50 text-primary-800 flex items-center justify-center border border-primary-100/60 shadow-sm group-hover:scale-105 transition-transform">
-                      <IconComponent className="w-5 h-5" />
+                  <div className="flex items-center justify-between gap-3 mb-3">
+                    <div className="w-9 h-9 rounded-xl bg-primary-50/90 text-primary-800 flex items-center justify-center">
+                      <IconComponent className="w-4.5 h-4.5" />
                     </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full shadow-xs">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50/90 px-2.5 py-0.5 rounded-full">
                       <Clock className="w-3 h-3 text-emerald-600" />
                       <span>{loc.dispatchTime}</span>
                     </span>
                   </div>
 
                   {/* Locality Title & Landmarks */}
-                  <h3 className="font-display font-extrabold text-slate-900 text-base group-hover:text-primary-800 transition-colors">
+                  <h3 className="font-display font-extrabold text-slate-900 text-sm sm:text-base group-hover:text-primary-800 transition-colors">
                     {loc.name[lang]}
                   </h3>
-                  <p className="text-[11px] text-slate-500 font-medium mt-0.5 mb-3 line-clamp-1">
-                    📍 {loc.landmark[lang]}
+                  <p className="text-[11px] text-slate-500 font-medium mt-0.5 mb-2.5 line-clamp-1 flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                    <span className="truncate">{loc.landmark[lang]}</span>
                   </p>
 
-                  {/* Best Suitable For */}
-                  <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100 mb-3 text-[11px] text-slate-700 leading-snug">
+                  {/* Best Suitable For (Open editorial accent bar, no inner box) */}
+                  <div className="border-l-2 border-accent-500 pl-3 mb-3 text-[11px] text-slate-700 leading-snug">
                     <span className="font-bold text-primary-900 block mb-0.5">
                       {lang === "hi" ? "मुख्य सेवा:" : "Best For:"}
                     </span>
@@ -279,6 +281,7 @@ export default function LocalityHubSection({ lang }: LocalityHubSectionProps) {
               </div>
             );
           })}
+          </div>
         </div>
 
         {/* Locality Hub SEO Assurance Ribbon */}

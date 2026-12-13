@@ -2,11 +2,11 @@
   "name": "Krishna Transport & Travel Management",
   "short_name": "Krishna Transport",
   "description": "Premium, professional transport and household shifting services in Varanasi and nearby districts.",
-  "start_url": "/admin",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#1e3a8a",
+  "theme_color": "#0f2557",
   "orientation": "portrait-primary",
   "icons": [
     {

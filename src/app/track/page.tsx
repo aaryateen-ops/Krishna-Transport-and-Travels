@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { Search, MapPin, Phone, ArrowLeft } from "lucide-react";
+import { Search, Phone, ArrowLeft } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons";
 import { useLanguage } from "@/lib/useLanguage";
 
@@ -98,7 +98,7 @@ export default function TrackSearchPage() {
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 required
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-sm bg-slate-50/50 font-mono font-bold text-center tracking-wide placeholder:font-sans placeholder:font-normal placeholder:tracking-normal uppercase"
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-base sm:text-sm bg-slate-50/50 font-mono font-bold text-center tracking-wide placeholder:font-sans placeholder:font-normal placeholder:tracking-normal uppercase"
               />
             </div>
             <button

@@ -78,10 +78,10 @@
 
 ## 5. Master Index of Documentation Files
 
-- [PRD.md](file:///d:/Krishna%20Transport%20and%20Travels/PRD.md): Product Requirements, Personas, Features, KPIs.
-- [ARCHITECTURE.md](file:///d:/Krishna%20Transport%20and%20Travels/ARCHITECTURE.md): System Architecture, Mermaid Diagrams, DB Schema, Security Model.
-- [RULES.md](file:///d:/Krishna%20Transport%20and%20Travels/RULES.md): Engineering Rules, Code Standards, Zero Slop Policy.
-- [AI_RESTRICTIONS.md](file:///d:/Krishna%20Transport%20and%20Travels/AI_RESTRICTIONS.md): Strict AI prohibitions, forbidden habits, quality checklists.
-- [DESIGN.md](file:///d:/Krishna%20Transport%20and%20Travels/DESIGN.md): UI Design System, Color Tokens, Typography, Responsive Breakpoints.
-- [TASK.md](file:///d:/Krishna%20Transport%20and%20Travels/TASK.md): Roadmap, Milestones, Active Tasks, Maintenance Checks.
-- [MEMORY.md](file:///d:/Krishna%20Transport%20and%20Travels/MEMORY.md): This file. Domain invariants, architectural rationale, lessons learned.
+- [PRD.md](./PRD.md): Product Requirements, Personas, Features, KPIs.
+- [ARCHITECTURE.md](./ARCHITECTURE.md): System Architecture, Mermaid Diagrams, DB Schema, Security Model.
+- [RULES.md](./RULES.md): Engineering Rules, Code Standards, Zero Slop Policy.
+- [AI_RESTRICTIONS.md](./AI_RESTRICTIONS.md): Strict AI prohibitions, forbidden habits, quality checklists.
+- [DESIGN.md](./DESIGN.md): UI Design System, Color Tokens, Typography, Responsive Breakpoints.
+- [TASK.md](./TASK.md): Roadmap, Milestones, Active Tasks, Maintenance Checks.
+- [MEMORY.md](./MEMORY.md): This file. Domain invariants, architectural rationale, lessons learned.

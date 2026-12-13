@@ -4,33 +4,25 @@ import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { supabase } from "@/lib/supabase";
-import { getCustomerInquiries, cancelBooking, submitCustomerReview } from "@/app/actions";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
+import { supabase, isAdminEmail } from "@/lib/supabase";
+import {
+  getCustomerInquiries,
+  cancelBooking,
+  submitCustomerReview,
+  type InquiryRecord,
+} from "@/app/actions";
 import { 
-  User, 
   Phone, 
-  Mail, 
   LogOut, 
   Plus, 
   RefreshCw, 
-  MapPin, 
-  Calendar, 
-  Clock, 
-  Package, 
   Search, 
-  ExternalLink,
-  CheckCircle2,
-  Clock3,
-  XCircle,
+  CheckCircle2, 
   AlertTriangle,
   Truck,
-  MessageSquare,
-  ChevronRight,
   ShieldAlert,
   ArrowRight,
-  PhoneCall,
-  Activity,
-  Layers,
   X,
   ShieldCheck,
   Star
@@ -43,12 +35,12 @@ export default function CustomerDashboard() {
   const [lang, setLang] = useLanguage();
 
   // User States
-  const [user, setUser] = useState<any>(null);
-  const [userMetadata, setUserMetadata] = useState<any>({});
+  const [user, setUser] = useState<SupabaseUser | null>(null);
+  const [userMetadata, setUserMetadata] = useState<{ full_name?: string; phone_number?: string }>({});
   const [sessionToken, setSessionToken] = useState("");
   
   // Data States
-  const [inquiries, setInquiries] = useState<any[]>([]);
+  const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshLoading, setRefreshLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -61,7 +53,7 @@ export default function CustomerDashboard() {
   const [statusFilter, setStatusFilter] = useState("all");
 
   // Review & Feedback State
-  const [reviewingInquiry, setReviewingInquiry] = useState<any | null>(null);
+  const [reviewingInquiry, setReviewingInquiry] = useState<InquiryRecord | null>(null);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
@@ -82,7 +74,7 @@ export default function CustomerDashboard() {
         setUserMetadata(currentUser.user_metadata || {});
         setSessionToken(session.access_token);
 
-        if (currentUser.email === "rohitsingh0641346@gmail.com") {
+        if (isAdminEmail(currentUser.email)) {
           router.push("/admin");
           return;
         }
@@ -103,12 +95,32 @@ export default function CustomerDashboard() {
     }
 
     loadSessionAndData();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.access_token) {
+        setSessionToken(session.access_token);
+      } else {
+        setSessionToken("");
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, [router]);
+
+  const getFreshToken = async (): Promise<string> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const fresh = session?.access_token || sessionToken;
+    if (fresh && fresh !== sessionToken) {
+      setSessionToken(fresh);
+    }
+    return fresh;
+  };
 
   const handleLogout = async () => {
     try {
       await supabase.auth.signOut();
-      localStorage.removeItem("krishna_admin_password");
       router.push("/login");
     } catch (err) {
       console.error("Logout error:", err);
@@ -116,17 +128,22 @@ export default function CustomerDashboard() {
   };
 
   const handleRefresh = async () => {
-    if (!user || !sessionToken) return;
+    if (!user) return;
     setRefreshLoading(true);
     setErrorMsg("");
     try {
-      const result = await getCustomerInquiries(user.email || "", sessionToken);
+      const freshToken = await getFreshToken();
+      if (!freshToken) {
+        router.push("/login");
+        return;
+      }
+      const result = await getCustomerInquiries(user.email || "", freshToken);
       if (result.success && result.inquiries) {
         setInquiries(result.inquiries);
       } else {
         setErrorMsg(result.error || "Failed to refresh inquiries.");
       }
-    } catch (err) {
+    } catch {
       setErrorMsg("Failed to refresh bookings.");
     } finally {
       setRefreshLoading(false);
@@ -144,7 +161,8 @@ export default function CustomerDashboard() {
 
     setSubmitCancelLoading(true);
     try {
-      const result = await cancelBooking(cancellingCode, cancelReason.trim());
+      const freshToken = await getFreshToken();
+      const result = await cancelBooking(cancellingCode, cancelReason.trim(), freshToken);
       if (result.success) {
         setInquiries((prev) => 
           prev.map((item) => 
@@ -157,7 +175,7 @@ export default function CustomerDashboard() {
       } else {
         alert(`Failed to cancel booking: ${result.error}`);
       }
-    } catch (err) {
+    } catch {
       alert("Error occurred while cancelling booking.");
     } finally {
       setSubmitCancelLoading(false);
@@ -187,7 +205,7 @@ export default function CustomerDashboard() {
       } else {
         alert("Failed to submit review. Please try again.");
       }
-    } catch (err) {
+    } catch {
       alert("Error occurred while submitting review.");
     } finally {
       setSubmittingReview(false);
@@ -213,9 +231,16 @@ export default function CustomerDashboard() {
         );
       case "assigned":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 rounded-full">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold text-purple-700 bg-purple-50 border border-purple-200/80 rounded-full">
+            <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
             Vehicle Assigned
+          </span>
+        );
+      case "in_transit":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 rounded-full">
+            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
+            In Transit
           </span>
         );
       case "completed":
@@ -243,7 +268,11 @@ export default function CustomerDashboard() {
 
   // Filter & Search Logic
   const filteredInquiries = inquiries.filter((item) => {
-    const matchesFilter = statusFilter === "all" || item.status === statusFilter;
+    const matchesFilter =
+      statusFilter === "all" ||
+      (statusFilter === "assigned"
+        ? item.status === "assigned" || item.status === "in_transit"
+        : item.status === statusFilter);
     const term = searchTerm.toLowerCase();
     const matchesSearch = 
       item.inquiry_code?.toLowerCase().includes(term) ||
@@ -253,7 +282,13 @@ export default function CustomerDashboard() {
     return matchesFilter && matchesSearch;
   });
 
-  const activeCount = inquiries.filter((i) => i.status === "pending" || i.status === "contacted" || i.status === "assigned").length;
+  const activeCount = inquiries.filter(
+    (i) =>
+      i.status === "pending" ||
+      i.status === "contacted" ||
+      i.status === "assigned" ||
+      i.status === "in_transit"
+  ).length;
   const completedCount = inquiries.filter((i) => i.status === "completed").length;
 
   if (loading) {
@@ -271,7 +306,7 @@ export default function CustomerDashboard() {
   const nameQuery = userMetadata.full_name ? encodeURIComponent(userMetadata.full_name) : "";
   const phoneQuery = userMetadata.phone_number ? encodeURIComponent(userMetadata.phone_number) : "";
   const emailQuery = user?.email ? encodeURIComponent(user.email) : "";
-  const bookNewRideUrl = `/#inquiry?name=${nameQuery}&phone=${phoneQuery}&email=${emailQuery}`;
+  const bookNewRideUrl = `/?name=${nameQuery}&phone=${phoneQuery}&email=${emailQuery}#inquiry`;
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col antialiased">
@@ -430,7 +465,7 @@ export default function CustomerDashboard() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search by ID, location, cargo..."
-              className="w-full pl-9 pr-8 py-2 bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none rounded-lg text-xs font-medium transition-all"
+              className="w-full pl-9 pr-8 py-2 bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none rounded-lg text-base sm:text-xs font-medium transition-all"
             />
             {searchTerm && (
               <button
@@ -449,6 +484,7 @@ export default function CustomerDashboard() {
               { id: "all", label: "All Bookings", count: inquiries.length },
               { id: "pending", label: "Pending", count: inquiries.filter((i) => i.status === "pending").length },
               { id: "contacted", label: "In Discussion", count: inquiries.filter((i) => i.status === "contacted").length },
+              { id: "assigned", label: "Assigned", count: inquiries.filter((i) => i.status === "assigned" || i.status === "in_transit").length },
               { id: "completed", label: "Completed", count: completedCount },
               { id: "cancelled", label: "Cancelled", count: inquiries.filter((i) => i.status === "cancelled").length },
             ].map((f) => (
@@ -735,7 +771,7 @@ export default function CustomerDashboard() {
                     placeholder="e.g. Excellent service, timely arrival of Tata Ace, and careful handling of furniture..."
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
-                    className="w-full p-2.5 bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 outline-none rounded-lg text-xs font-medium resize-none"
+                    className="w-full p-2.5 bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 outline-none rounded-lg text-base sm:text-xs font-medium resize-none"
                   />
                 </div>
 
@@ -799,7 +835,7 @@ export default function CustomerDashboard() {
                   placeholder="e.g. Schedule changed, shifted date, or booked another carrier..."
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 outline-none rounded-lg text-xs font-medium transition-all resize-none"
+                  className="w-full p-2.5 bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 outline-none rounded-lg text-base sm:text-xs font-medium transition-all resize-none"
                 />
               </div>
 

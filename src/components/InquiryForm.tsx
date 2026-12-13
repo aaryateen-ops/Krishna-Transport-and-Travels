@@ -3,14 +3,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import { submitInquiry, InquiryData } from "@/app/actions";
 import { 
-  Send, 
-  PhoneCall, 
   CheckCircle,
   User,
   Phone,
   MapPin,
   Calendar,
-  Clock,
   Package,
   Scale,
   FileText,
@@ -19,10 +16,42 @@ import {
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons";
 import { supabase } from "@/lib/supabase";
+import { trackLeadEvent } from "@/lib/analytics";
 
 interface InquiryFormProps {
   initialService?: string;
   lang?: "hi" | "en";
+}
+
+const SERVICE_ALIASES: Record<string, string> = {
+  pickup: "Pickup Service",
+  "local pickup service": "Pickup Service",
+  "pickup service": "Pickup Service",
+  goods: "Goods Transport",
+  "goods transport": "Goods Transport",
+  "commercial goods transport": "Goods Transport",
+  shifting: "Household Shifting",
+  "household shifting": "Household Shifting",
+  furniture: "Furniture Shifting",
+  "furniture shifting": "Furniture Shifting",
+  "furniture & office moving": "Furniture Shifting",
+  parcel: "Parcel Delivery",
+  "parcel delivery": "Parcel Delivery",
+  local: "Local Transport",
+  "local transport": "Local Transport",
+  intercity: "Intercity Transport",
+  "intercity transport": "Intercity Transport",
+  "intercity highway logistics": "Intercity Transport",
+  tempo: "Tempo Booking",
+  "tempo booking": "Tempo Booking",
+  mandi: "Sabji Mandi Logistics",
+  "sabji mandi logistics": "Sabji Mandi Logistics",
+  "mandi & agro logistics": "Sabji Mandi Logistics",
+};
+
+function resolveServiceOption(rawService: string): string {
+  const normalized = rawService.trim().toLowerCase();
+  return SERVICE_ALIASES[normalized] || rawService.trim();
 }
 
 export default function InquiryForm({ initialService = "", lang = "hi" }: InquiryFormProps) {
@@ -33,7 +62,7 @@ export default function InquiryForm({ initialService = "", lang = "hi" }: Inquir
     dropLocation: "",
     bookingDate: "",
     bookingTime: "Morning (6 AM - 12 PM)",
-    goodsType: initialService || "",
+    goodsType: resolveServiceOption(initialService),
     weight: "",
     notes: "",
     email: "",
@@ -93,7 +122,7 @@ export default function InquiryForm({ initialService = "", lang = "hi" }: Inquir
 
   useEffect(() => {
     if (initialService) {
-      setFormData((prev) => ({ ...prev, goodsType: initialService }));
+      setFormData((prev) => ({ ...prev, goodsType: resolveServiceOption(initialService) }));
     }
   }, [initialService]);
 
@@ -122,6 +151,11 @@ export default function InquiryForm({ initialService = "", lang = "hi" }: Inquir
     const result = await submitInquiry(formData);
 
     if (result.success && result.redirectUrl) {
+      trackLeadEvent("generate_lead", {
+        source: "inquiry_form",
+        service: formData.goodsType,
+        route: `${formData.pickupLocation} -> ${formData.dropLocation}`,
+      });
       if (result.inquiryCode) {
         setInquiryCode(result.inquiryCode);
       }
@@ -319,7 +353,7 @@ export default function InquiryForm({ initialService = "", lang = "hi" }: Inquir
   ];
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-3xl shadow-xl p-6 sm:p-10 border border-slate-100 flex flex-col gap-6 relative overflow-hidden">
+    <form onSubmit={handleSubmit} className="bg-white rounded-3xl shadow-[0_22px_55px_-15px_rgba(15,37,87,0.14)] ring-1 ring-slate-900/[0.05] p-6 sm:p-10 flex flex-col gap-6 relative overflow-hidden">
       {/* Decorative top border gradient line */}
       <div className="absolute top-0 left-0 right-0 h-[4px] bg-gradient-to-r from-primary-800 to-accent-500"></div>
 
@@ -355,7 +389,7 @@ export default function InquiryForm({ initialService = "", lang = "hi" }: Inquir
                 onChange={handleChange}
                 required
                 placeholder={t.fullNamePlaceholder}
-                className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-sm bg-slate-50/40 text-slate-800 font-medium placeholder-slate-400 transition-all"
+                className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-base sm:text-sm bg-slate-50/40 text-slate-800 font-medium placeholder-slate-400 transition-all"
               />
               <User className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
             </div>
@@ -373,7 +407,7 @@ export default function InquiryForm({ initialService = "", lang = "hi" }: Inquir
                 required
                 pattern="[0-9]{10}"
                 placeholder={t.phonePlaceholder}
-                className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-sm bg-slate-50/40 text-slate-800 font-medium placeholder-slate-400 transition-all"
+                className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-base sm:text-sm bg-slate-50/40 text-slate-800 font-medium placeholder-slate-400 transition-all"
               />
               <Phone className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
             </div>
@@ -396,7 +430,7 @@ export default function InquiryForm({ initialService = "", lang = "hi" }: Inquir
                 onChange={handleChange}
                 required
                 placeholder={t.pickupPlaceholder}
-                className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-sm bg-slate-50/40 text-slate-800 font-medium placeholder-slate-400 transition-all"
+                className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-base sm:text-sm bg-slate-50/40 text-slate-800 font-medium placeholder-slate-400 transition-all"
               />
               <MapPin className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
             </div>
@@ -413,11 +447,35 @@ export default function InquiryForm({ initialService = "", lang = "hi" }: Inquir
                 onChange={handleChange}
                 required
                 placeholder={t.dropPlaceholder}
-                className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-sm bg-slate-50/40 text-slate-800 font-medium placeholder-slate-400 transition-all"
+                className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-base sm:text-sm bg-slate-50/40 text-slate-800 font-medium placeholder-slate-400 transition-all"
               />
               <Navigation className="w-4 h-4 text-slate-400 absolute left-4 top-3.5 rotate-45" />
             </div>
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="text-slate-500 font-semibold mr-1">
+            {lang === "hi" ? "नजदीकी जिले / हब:" : "Popular nearby hubs:"}
+          </span>
+          {[
+            "लंका / BHU",
+            "सिगरा, Varanasi",
+            "मुगलसराय / चंदौली",
+            "मिर्ज़ापुर",
+            "जौनपुर",
+            "भदोही",
+            "गाज़ीपुर",
+            "आज़मगढ़",
+          ].map((place) => (
+            <button
+              key={place}
+              type="button"
+              onClick={() => setFormData((prev) => ({ ...prev, dropLocation: place }))}
+              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-primary-50 hover:text-primary-800 text-slate-700 font-semibold border border-slate-200/80 transition-colors cursor-pointer"
+            >
+              {place}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -434,7 +492,7 @@ export default function InquiryForm({ initialService = "", lang = "hi" }: Inquir
                 value={formData.goodsType}
                 onChange={handleChange}
                 required
-                className="w-full pl-11 pr-10 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-sm bg-slate-50/40 text-slate-800 font-medium appearance-none transition-all cursor-pointer"
+                className="w-full pl-11 pr-10 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-base sm:text-sm bg-slate-50/40 text-slate-800 font-medium appearance-none transition-all cursor-pointer"
               >
                 <option value="" disabled>{t.servicePlaceholder}</option>
                 {Object.keys(servicesMap).map((srvKey) => (
@@ -458,7 +516,7 @@ export default function InquiryForm({ initialService = "", lang = "hi" }: Inquir
                 value={formData.weight}
                 onChange={handleChange}
                 placeholder={t.weightPlaceholder}
-                className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-sm bg-slate-50/40 text-slate-800 font-medium placeholder-slate-400 transition-all"
+                className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-base sm:text-sm bg-slate-50/40 text-slate-800 font-medium placeholder-slate-400 transition-all"
               />
               <Scale className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
             </div>
@@ -477,7 +535,7 @@ export default function InquiryForm({ initialService = "", lang = "hi" }: Inquir
               onChange={handleChange}
               required
               min={minDate}
-              className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-sm bg-slate-50/40 text-slate-800 font-semibold transition-all cursor-pointer"
+              className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-base sm:text-sm bg-slate-50/40 text-slate-800 font-semibold transition-all cursor-pointer"
             />
             <Calendar className="w-4 h-4 text-slate-400 absolute left-4 top-3.5 pointer-events-none" />
           </div>
@@ -521,7 +579,7 @@ export default function InquiryForm({ initialService = "", lang = "hi" }: Inquir
             onChange={handleChange}
             rows={3}
             placeholder={t.notesPlaceholder}
-            className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-sm bg-slate-50/40 text-slate-800 font-medium placeholder-slate-400 transition-all"
+            className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent text-base sm:text-sm bg-slate-50/40 text-slate-800 font-medium placeholder-slate-400 transition-all"
           />
           <FileText className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
         </div>

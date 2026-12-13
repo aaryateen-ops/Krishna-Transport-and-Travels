@@ -172,7 +172,7 @@ stateDiagram-v2
 
 1. **Client-Side vs Server-Side Separation:**
    - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are the only exposed environment variables.
-   - Database operations modifying driver data, fare amounts, and status changes run exclusively within `"use server"` boundaries in [actions.ts](file:///d:/Krishna%20Transport%20and%20Travels/src/app/actions.ts).
+   - Database operations modifying driver data, fare amounts, and status changes run exclusively within `"use server"` boundaries in [actions.ts](./src/app/actions.ts).
 2. **Admin Authorization Guard:**
    - Admin verification is dual-layered:
      - **Session Guard:** Validates caller's Supabase JWT token via `supabase.auth.getUser(token)`.

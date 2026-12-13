@@ -20,24 +20,26 @@ Krishna Transport & Travels serves customers in Varanasi and Eastern Uttar Prade
 
 Defined in `src/app/globals.css` using Tailwind CSS v4 `@theme`:
 
-### 2.1 Primary Brand Palette (Royal Deep Blue)
+### 2.1 Primary Brand Palette (Executive Midnight Navy & Royal Blue)
 | Token | Hex Value | Primary Usage |
 |---|---|---|
-| `--color-primary-50` | `#eff6ff` | Background highlights, soft active states |
-| `--color-primary-100` | `#dbeafe` | Light borders, subtle badge backdrops |
-| `--color-primary-200` | `#bfdbfe` | Focused borders |
-| `--color-primary-600` | `#2563eb` | Secondary buttons, link interactions |
-| `--color-primary-700` | `#1d4ed8` | Hover state for primary buttons |
-| `--color-primary-800` | `#1e3a8a` | **Primary Brand Color** - Headers, Hero backgrounds |
-| `--color-primary-900` | `#1e3a8a` | Deep navigation background |
-| `--color-primary-950` | `#0f172a` | Footers, dark mode surfaces |
+| `--color-primary-50` | `#f0f5ff` | Background highlights, soft active states |
+| `--color-primary-100` | `#e0ebff` | Light borders, subtle badge backdrops |
+| `--color-primary-200` | `#c7d9fe` | Focused borders |
+| `--color-primary-300` | `#93b4fd` | Soft highlights on dark surfaces |
+| `--color-primary-600` | `#1d4ed8` | Secondary buttons, link interactions |
+| `--color-primary-700` | `#163ba8` | Hover state for primary buttons |
+| `--color-primary-800` | `#0f2557` | **Primary Brand Color** - Headers, Navy buttons |
+| `--color-primary-900` | `#0b1b40` | Deep display headings |
+| `--color-primary-950` | `#07122b` | Footers, executive dark contrast sections |
 
-### 2.2 Accent & Conversion Palette (Vibrant Orange & Green)
+### 2.2 Accent & Conversion Palette (Warm Saffron & WhatsApp Green)
 | Token / Name | Hex Value | Primary Usage |
 |---|---|---|
-| `--color-accent-500` | `#f97316` | **Primary CTA Button** (Book Now, Submit), Badges |
-| `--color-accent-600` | `#ea580c` | Hover state for Primary CTA |
-| `--color-accent-700` | `#c2410c` | Active / Pressed state |
+| `--color-accent-400` | `#fb923c` | Highlights on dark navy surfaces |
+| `--color-accent-500` | `#ea580c` | **Primary CTA Button** (Book Now, Submit), Badges |
+| `--color-accent-600` | `#d9480f` | Hover state for Primary CTA |
+| `--color-accent-700` | `#b43909` | Active / Pressed state |
 | `WhatsApp Green` | `#25D366` | Instant WhatsApp floating and direct chat buttons |
 
 ### 2.3 Status Indicators & Operational Badges

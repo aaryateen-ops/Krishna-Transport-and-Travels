@@ -1,26 +1,19 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const adminPassword = process.env.ADMIN_PASSWORD || 'krishna@admin2026';
+const supabaseAnonKey =
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing Supabase environment variables');
+  throw new Error("Missing Supabase environment variables");
 }
 
-// Public client for inserts (RLS allows anyone to insert)
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const ADMIN_EMAIL = "rohitsingh0641346@gmail.com";
 
-// Admin client for backend Server Actions (bypasses RLS read/write blocks using custom header)
-export const supabaseAdmin = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    persistSession: false,
-    autoRefreshToken: false,
-    detectSessionInUrl: false,
-  },
-  global: {
-    headers: {
-      'x-admin-key': adminPassword || '',
-    },
-  },
-});
+export function isAdminEmail(email?: string | null): boolean {
+  return Boolean(email && email.trim().toLowerCase() === ADMIN_EMAIL);
+}
+
+// Public client for browser auth and RLS-protected public inserts
+export const supabase = createClient(supabaseUrl, supabaseAnonKey);

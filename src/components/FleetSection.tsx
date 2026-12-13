@@ -6,11 +6,8 @@ import {
   Package, 
   Ruler, 
   Weight, 
-  Fuel, 
   CheckCircle2, 
   ArrowRight,
-  Sparkles,
-  Layers,
   Wrench
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons";
@@ -143,15 +140,15 @@ export default function FleetSection({ lang }: FleetSectionProps) {
   };
 
   return (
-    <section id="fleet" className="py-20 sm:py-32 bg-slate-50 border-y border-slate-100">
+    <section id="fleet" className="py-12 sm:py-16 bg-slate-50 border-y border-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12 flex flex-col gap-3">
+        <div className="text-center max-w-3xl mx-auto mb-8 flex flex-col gap-2.5">
           <span className="text-xs font-extrabold text-accent-600 uppercase tracking-widest">
             {lang === "hi" ? "हमारी गाड़ियां (Our Fleet)" : "Our Vehicle Fleet"}
           </span>
-          <h2 className="font-display font-black tracking-tight text-3xl sm:text-4xl lg:text-5xl text-primary-900 leading-tight">
+          <h2 className="font-display font-black tracking-tight text-2xl sm:text-4xl text-primary-900 leading-tight">
             {lang === "hi" ? "हर वजन और सामान के लिए सही गाड़ी" : "The Right Vehicle for Every Load Size"}
           </h2>
           <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
@@ -189,8 +186,11 @@ export default function FleetSection({ lang }: FleetSectionProps) {
           </div>
         </div>
 
-        {/* Fleet Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Fleet Grid (Horizontal swipe with seamless edge fade on mobile, 4-col grid on desktop) */}
+        <div className="relative -mx-4 md:mx-0">
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-10 backdrop-blur-[2px] bg-gradient-to-r from-slate-50/90 to-transparent edge-blur-left z-10 md:hidden" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-10 backdrop-blur-[2px] bg-gradient-to-l from-slate-50/90 to-transparent edge-blur-right z-10 md:hidden" />
+          <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory px-6 md:px-0 pb-2 md:pb-0 no-scrollbar edge-fade-rail md-no-edge-fade">
           {FLEET_DATA.map((vehicle) => {
             const vName = vehicle.localName[lang];
             const vBadge = vehicle.badge[lang];
@@ -200,16 +200,16 @@ export default function FleetSection({ lang }: FleetSectionProps) {
             return (
               <div
                 key={vehicle.id}
-                className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_16px_40px_rgba(30,58,138,0.08)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden group"
+                className="min-w-[82%] sm:min-w-[60%] md:min-w-0 snap-start bg-white rounded-3xl shadow-[0_12px_36px_-12px_rgba(15,37,87,0.10)] ring-1 ring-slate-900/[0.04] hover:shadow-[0_22px_50px_-12px_rgba(15,37,87,0.16)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden group shrink-0 md:shrink"
               >
                 <div>
                   {/* Top Image Preview & Badge */}
-                  <div className="relative h-48 bg-slate-50 border-b border-slate-100 flex items-center justify-center p-6 overflow-hidden">
+                  <div className="relative h-40 bg-gradient-to-b from-primary-50/60 to-white flex items-center justify-center p-4 overflow-hidden">
                     <span className="absolute top-3 left-3 bg-primary-800 text-white text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full shadow-sm z-10">
                       {vBadge}
                     </span>
 
-                    <span className="absolute top-3 right-3 bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[10px] font-bold px-2.5 py-0.5 rounded-full z-10">
+                    <span className="absolute top-3 right-3 bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full z-10">
                       ₹{vehicle.startingRate} {lang === "hi" ? "से शुरू" : "start"}
                     </span>
 
@@ -225,18 +225,18 @@ export default function FleetSection({ lang }: FleetSectionProps) {
                   </div>
 
                   {/* Body Content */}
-                  <div className="p-6">
+                  <div className="p-4 sm:p-5">
                     {/* Title & Key Metrics */}
                     <div className="mb-4">
                       <h3 className="font-display font-black tracking-tight text-slate-900 text-lg group-hover:text-primary-800 transition-colors">
                         {vName}
                       </h3>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-primary-800 bg-primary-50 px-2.5 py-1 rounded-lg border border-primary-100/60">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-primary-800 bg-primary-50 px-2.5 py-1 rounded-full">
                           <Weight className="w-3 h-3 text-primary-700" />
                           {vPayload}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 bg-slate-100/80 px-2.5 py-1 rounded-full">
                           <Ruler className="w-3 h-3 text-slate-500" />
                           {vehicle.bedSize}
                         </span>
@@ -280,7 +280,7 @@ export default function FleetSection({ lang }: FleetSectionProps) {
                 </div>
 
                 {/* Card Action Buttons */}
-                <div className="p-6 pt-0 space-y-2">
+                <div className="p-4 sm:p-5 pt-0 space-y-2">
                   <button
                     type="button"
                     onClick={scrollToCalculator}
@@ -308,6 +308,7 @@ export default function FleetSection({ lang }: FleetSectionProps) {
               </div>
             );
           })}
+          </div>
         </div>
 
       </div>

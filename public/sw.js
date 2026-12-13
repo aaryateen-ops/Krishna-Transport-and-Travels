@@ -1,4 +1,4 @@
-const CACHE_NAME = 'krishna-transport-v3';
+const CACHE_NAME = 'krishna-transport-v4';
 const ASSETS_TO_CACHE = [
   '/',
   '/manifest.json',
@@ -41,7 +41,10 @@ self.addEventListener('fetch', (event) => {
     url.pathname.includes('/_next/') || 
     url.pathname.includes('/api/') || 
     url.hostname.includes('supabase.co') ||
-    url.pathname.includes('/admin')
+    url.pathname.startsWith('/admin') ||
+    url.pathname.startsWith('/dashboard') ||
+    url.pathname.startsWith('/login') ||
+    url.pathname.startsWith('/track')
   ) {
     return;
   }

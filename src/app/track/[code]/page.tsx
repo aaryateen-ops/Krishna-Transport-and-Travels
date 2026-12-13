@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { getInquiryByCode, cancelBooking } from "@/app/actions";
+import { getInquiryByCode, cancelBooking, type InquiryRecord } from "@/app/actions";
 import { 
   ArrowLeft, 
   Printer, 
@@ -14,25 +14,21 @@ import {
   Calendar, 
   Clock, 
   Package, 
-  CheckCircle2, 
   Truck,
   RotateCw,
   Coins,
-  XCircle,
-  AlertTriangle
+  XCircle
 } from "lucide-react";
 import { useLanguage } from "@/lib/useLanguage";
 
 export default function TrackingDetailsPage() {
   const params = useParams();
-  const router = useRouter();
   const code = typeof params.code === "string" ? params.code : "";
 
   const [lang, setLang] = useLanguage();
-  const [inquiry, setInquiry] = useState<any>(null);
+  const [inquiry, setInquiry] = useState<InquiryRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [pollingCount, setPollingCount] = useState(0);
 
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelReasonOption, setCancelReasonOption] = useState("");
@@ -193,11 +189,15 @@ export default function TrackingDetailsPage() {
 
     const result = await cancelBooking(code, finalReason);
     if (result.success) {
-      setInquiry((prev: any) => prev ? {
-        ...prev,
-        status: "cancelled",
-        cancellation_reason: finalReason
-      } : null);
+      setInquiry((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: "cancelled",
+              cancellation_reason: finalReason,
+            }
+          : null
+      );
       setShowCancelModal(false);
     } else {
       setCancelError(result.error || t.cancelFailError);
@@ -215,9 +215,9 @@ export default function TrackingDetailsPage() {
       } else {
         setError(result.error || "Failed to load tracking data.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Fetch inquiry error:", err);
-      setError("Server connection failed. Make sure you redeployed Vercel after adding Env Variables.");
+      setError("Unable to connect to the server. Please check your internet connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -229,7 +229,6 @@ export default function TrackingDetailsPage() {
 
       // Poll database every 15 seconds for live admin updates
       const interval = setInterval(() => {
-        setPollingCount((prev) => prev + 1);
         fetchInquiry(false);
       }, 15000);
 
@@ -242,14 +241,18 @@ export default function TrackingDetailsPage() {
   };
 
   const getStepStatusClass = (stepName: string, currentStatus: string) => {
-    const statuses = ["pending", "contacted", "completed"];
-    
+    const isDriverAssignedOrBeyond =
+      currentStatus === "assigned" ||
+      currentStatus === "in_transit" ||
+      currentStatus === "completed" ||
+      (currentStatus === "contacted" && Boolean(inquiry?.driver_name));
+
     if (stepName === "submitted") {
       return "bg-emerald-600 text-white border-emerald-600";
     }
     
     if (stepName === "quoted") {
-      if (inquiry.quoted_amount) {
+      if (inquiry?.quoted_amount) {
         return "bg-emerald-600 text-white border-emerald-600";
       }
       return currentStatus !== "pending" 
@@ -258,7 +261,7 @@ export default function TrackingDetailsPage() {
     }
 
     if (stepName === "confirmed") {
-      return (currentStatus === "contacted" && inquiry.driver_name) || currentStatus === "completed"
+      return isDriverAssignedOrBeyond
         ? "bg-emerald-600 text-white border-emerald-600"
         : "bg-white text-slate-400 border-slate-200";
     }
@@ -273,11 +276,17 @@ export default function TrackingDetailsPage() {
   };
 
   const getStepProgressLineClass = (afterStep: string, currentStatus: string) => {
+    const isDriverAssignedOrBeyond =
+      currentStatus === "assigned" ||
+      currentStatus === "in_transit" ||
+      currentStatus === "completed" ||
+      (currentStatus === "contacted" && Boolean(inquiry?.driver_name));
+
     if (afterStep === "submitted") {
-      return currentStatus !== "pending" || inquiry.quoted_amount ? "bg-emerald-600" : "bg-slate-200";
+      return currentStatus !== "pending" || inquiry?.quoted_amount ? "bg-emerald-600" : "bg-slate-200";
     }
     if (afterStep === "quoted") {
-      return (currentStatus === "contacted" && inquiry.driver_name) || currentStatus === "completed" ? "bg-emerald-600" : "bg-slate-200";
+      return isDriverAssignedOrBeyond ? "bg-emerald-600" : "bg-slate-200";
     }
     if (afterStep === "confirmed") {
       return currentStatus === "completed" ? "bg-emerald-600" : "bg-slate-200";
@@ -327,7 +336,7 @@ export default function TrackingDetailsPage() {
         </main>
 
         <footer className="py-6 border-t border-slate-200 bg-white text-center">
-          <span className="text-[10px] text-slate-400 font-medium">© 2026 Krishna Transport & Travel Management.</span>
+          <span className="text-[10px] text-slate-400 font-medium">© {new Date().getFullYear()} Krishna Transport & Travel Management.</span>
         </footer>
       </div>
     );
@@ -452,6 +461,27 @@ export default function TrackingDetailsPage() {
             {inquiry.status === "contacted" && inquiry.driver_name && (
               <p className="text-emerald-700 font-semibold">
                 🟢 <strong>{lang === "hi" ? "स्थिति: बुकिंग पक्की हो गई है।" : "Status: Booking Confirmed."}</strong> {lang === "hi" ? "ड्राइवर और गाड़ी तय हो चुकी है। डिटेल्स नीचे देखें। सामान भेजने के लिए तैयार रखें!" : "Driver details have been assigned. See details below. Ready for transit!"}
+              </p>
+            )}
+            {inquiry.status === "assigned" && (
+              <p className="text-emerald-700 font-semibold">
+                🟢 <strong>{lang === "hi" ? "स्थिति: गाड़ी और ड्राइवर तय हो गए हैं।" : "Status: Vehicle & Driver Assigned."}</strong>{" "}
+                {inquiry.quoted_amount && (
+                  <span className="text-primary-800 font-bold">
+                    ({lang === "hi" ? `तय किराया: ₹${inquiry.quoted_amount}` : `Agreed Fare: ₹${inquiry.quoted_amount}`})
+                  </span>
+                )}{" "}
+                {lang === "hi"
+                  ? "ड्राइवर की जानकारी नीचे दी गई है। पिकअप के लिए सामान तैयार रखें!"
+                  : "Driver details are shown below. Please keep your goods ready for pickup!"}
+              </p>
+            )}
+            {inquiry.status === "in_transit" && (
+              <p className="text-indigo-700 font-semibold">
+                🚚 <strong>{lang === "hi" ? "स्थिति: गाड़ी सामान लेकर रास्ते में है।" : "Status: Shipment In Transit."}</strong>{" "}
+                {lang === "hi"
+                  ? "आपका सामान लोड हो चुका है और डिलीवरी के लिए रवाना है। ताज़ा लोकेशन के लिए ड्राइवर से संपर्क करें।"
+                  : "Your goods have been loaded and are on the way to the drop location."}
               </p>
             )}
             {inquiry.status === "completed" && (
@@ -651,12 +681,14 @@ export default function TrackingDetailsPage() {
                       </div>
                     </div>
 
-                    <a 
-                      href={`tel:${inquiry.driver_phone}`}
-                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs uppercase tracking-wide transition-all flex items-center justify-center gap-1.5 shadow-md shadow-emerald-50"
-                    >
-                      <Phone className="w-3.5 h-3.5" /> {t.callDriver}
-                    </a>
+                    {inquiry.driver_phone && (
+                      <a 
+                        href={`tel:${inquiry.driver_phone}`}
+                        className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs uppercase tracking-wide transition-all flex items-center justify-center gap-1.5 shadow-md shadow-emerald-50"
+                      >
+                        <Phone className="w-3.5 h-3.5" /> {t.callDriver}
+                      </a>
+                    )}
                   </div>
                 ) : (
                   <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm text-center flex flex-col items-center gap-3 py-8">
@@ -671,7 +703,7 @@ export default function TrackingDetailsPage() {
                 )}
 
                 {/* Cancel Booking Button */}
-                {inquiry.status !== "completed" && inquiry.status !== "cancelled" && (
+                {inquiry.status !== "completed" && inquiry.status !== "cancelled" && inquiry.status !== "in_transit" && (
                   <button
                     onClick={() => setShowCancelModal(true)}
                     className="w-full py-2.5 bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-700 font-bold rounded-xl text-xs uppercase tracking-wider transition-all border border-red-200 flex items-center justify-center gap-1.5 cursor-pointer shadow-sm shadow-red-50/50"
@@ -751,7 +783,7 @@ export default function TrackingDetailsPage() {
                     setCancelError("");
                   }}
                   rows={3}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 text-xs bg-slate-50/50 font-sans font-medium"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 text-base sm:text-xs bg-slate-50/50 font-sans font-medium"
                 />
               </div>
             )}
